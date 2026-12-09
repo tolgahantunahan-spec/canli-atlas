@@ -1568,7 +1568,7 @@ const AU={tr:{title:'Hesap',guest:'İsteğe bağlı',
  plan:{guest:'Misafir',free:'Ücretsiz',pro:'PRO',admin:'Yönetici',owner:'Sahip'},
  what:{free:'Ücretsiz plandasın.',pro:'PRO: tüm özellikler açık.',admin:'Yönetici: tüm özellikler ve kullanıcı yönetimi açık.',owner:'Sahip: tüm özelliklere ve yönetim araçlarına tam erişimin var.'},
  until:d=>`PRO bitiş tarihi: ${d}`,loading:'Hesap bilgisi alınıyor…',
- adm:'Yönetim',admStats:(u,p)=>`${u} kullanıcı, ${p} PRO`,admFind:'Kullanıcı e-postası',find:'Bul',days:'PRO süresi (gün; boş = süresiz)',grant:'PRO ver',revoke:'PRO’yu kaldır',mkAdmin:'Yönetici yap',rmAdmin:'Yöneticiliği kaldır',
+ adm:'Yönetim',admStats:(u,p)=>`${u} kullanıcı, ${p} PRO`,statU:'Kullanıcı',statP:'PRO',admFind:'Kullanıcı e-postası',find:'Bul',days:'PRO süresi (gün; boş = süresiz)',grant:'PRO ver',revoke:'PRO’yu kaldır',mkAdmin:'Yönetici yap',rmAdmin:'Yöneticiliği kaldır',
  role:{user:'Kullanıcı',admin:'Yönetici',owner:'Sahip'},done:'Yapıldı.',created:'Kayıt',
  e:{invalid_credentials:'E-posta veya şifre hatalı.',email_not_confirmed:'E-postanı henüz doğrulamadın; gelen kutundaki bağlantıya dokun.',email_exists:'Bu e-posta ile zaten bir hesap var; giriş yapmayı dene.',user_already_exists:'Bu e-posta ile zaten bir hesap var; giriş yapmayı dene.',
   weak_password:'Şifre çok zayıf; en az 8 karakter kullan.',short:'Şifre en az 8 karakter olmalı.',mismatch:'Şifreler aynı değil.',bad_email:'Geçerli bir e-posta yaz.',need_consent:'Devam etmek için kutuyu işaretle.',
@@ -1587,7 +1587,7 @@ const AU={tr:{title:'Hesap',guest:'İsteğe bağlı',
  plan:{guest:'Guest',free:'Free',pro:'PRO',admin:'Admin',owner:'Owner'},
  what:{free:'You are on the free plan.',pro:'PRO: every feature is unlocked.',admin:'Admin: every feature and user management are unlocked.',owner:'Owner: full access to every feature and to the management tools.'},
  until:d=>`PRO ends on ${d}`,loading:'Loading account…',
- adm:'Management',admStats:(u,p)=>`${u} users, ${p} PRO`,admFind:'User email',find:'Find',days:'PRO length (days; empty = no end)',grant:'Grant PRO',revoke:'Remove PRO',mkAdmin:'Make admin',rmAdmin:'Remove admin',
+ adm:'Management',admStats:(u,p)=>`${u} users, ${p} PRO`,statU:'Users',statP:'PRO',admFind:'User email',find:'Find',days:'PRO length (days; empty = no end)',grant:'Grant PRO',revoke:'Remove PRO',mkAdmin:'Make admin',rmAdmin:'Remove admin',
  role:{user:'User',admin:'Admin',owner:'Owner'},done:'Done.',created:'Joined',
  e:{invalid_credentials:'Wrong email or password.',email_not_confirmed:'You have not verified your email yet; tap the link in your inbox.',email_exists:'An account with this email already exists; try signing in.',user_already_exists:'An account with this email already exists; try signing in.',
   weak_password:'That password is too weak; use at least 8 characters.',short:'The password must have at least 8 characters.',mismatch:'The passwords do not match.',bad_email:'Enter a valid email.',need_consent:'Tick the box to continue.',
@@ -1619,25 +1619,25 @@ function acctDraw(){
     ${up?'':`<p class="fbLink">${btn('toForgot',a.forgot,'inl')}</p>`}
     <p class="note orl">${a.or}</p><div class="row2 col">${btn('oauth:google',a.google,'big')}${btn('oauth:apple',a.apple,'big')}</div>`}}
   else{
-   const nm=(u.user_metadata&&u.user_metadata.name)||'';
-   h+=`<p><span class="acT" data-t="${t}">${t==='free'?'':ico('crown')}${a.plan[t]}</span></p><p>${a.what[t]}</p>`;
-   if(Auth.loading())h+=`<p class="note">${a.loading}</p>`;
-   if(t==='pro'&&Auth.access&&Auth.access.until)h+=`<p class="note">${a.until(new Date(Auth.access.until).toLocaleDateString(L==='tr'?'tr-TR':'en-GB'))}</p>`;
-   h+=`<p class="note">${a.signedAs}: <b>${esc(nm?nm+' · ':'')}${esc(u.email||'')}</b></p>${msgs}`;
-   h+=`<div class="row2">${btn('out',a.out)}</div>`;
+   const nm=(u.user_metadata&&u.user_metadata.name)||'',ini=((nm||u.email||'?').trim()[0]||'?').toUpperCase(),dl=d=>new Date(d).toLocaleDateString(L==='tr'?'tr-TR':'en-GB');
+   AV.sec=AV.sec||{};
+   h+=`<div class="acHead"><div class="acAv" data-t="${t}" aria-hidden="true">${esc(ini)}</div><div class="acWho"><b>${esc(nm||u.email||'')}</b>${nm?`<span>${esc(u.email||'')}</span>`:''}</div><button type="button" data-ac="out" class="acOut">${a.out}</button></div>`;
+   h+=`<div class="acPlan" data-t="${t}"><span class="acT" data-t="${t}">${t==='free'?'':ico('crown')}${a.plan[t]}</span><p>${a.what[t]}</p>${Auth.loading()?`<p class="note">${a.loading}</p>`:''}${t==='pro'&&Auth.access&&Auth.access.until?`<p class="note">${a.until(dl(Auth.access.until))}</p>`:''}</div>${msgs}`;
    if(t==='owner'||t==='admin'){
-    h+=`<hr><h3>${a.adm}</h3><p class="note">${AV.stats?a.admStats(AV.stats.users,AV.stats.pro):a.loading}</p>
+    h+=`<details class="acSec" data-k="adm" ${AV.sec.adm===false?'':'open'}><summary>${a.adm}</summary><div class="acStats"><div><b>${AV.stats?AV.stats.users:'–'}</b><span>${a.statU}</span></div><div><b>${AV.stats?AV.stats.pro:'–'}</b><span>PRO</span></div></div>
      <form data-sub="find" novalidate>${fld('admEmail',a.admFind,'email',AV.found?AV.found.email:'','off')}<div class="row2">${sub('find',a.find)}</div></form>`;
     if(AV.found){const f=AV.found;
-     h+=`<p class="note"><b>${esc(f.email)}</b><br>${a.role[f.role]||f.role} · ${f.plan==='pro'?'PRO'+(f.until?' · '+new Date(f.until).toLocaleDateString(L==='tr'?'tr-TR':'en-GB'):''):a.plan.free}${f.created?`<br>${a.created}: ${new Date(f.created).toLocaleDateString(L==='tr'?'tr-TR':'en-GB')}`:''}</p>
+     h+=`<p class="note"><b>${esc(f.email)}</b><br>${a.role[f.role]||f.role} · ${f.plan==='pro'?'PRO'+(f.until?' · '+dl(f.until):''):a.plan.free}${f.created?`<br>${a.created}: ${dl(f.created)}`:''}</p>
       <label class="fbL" for="ac_days">${a.days}</label><input id="ac_days" name="days" type="number" min="1" max="3650" inputmode="numeric" value="${esc(AV.days)}">
-      <div class="row2">${btn('grant',a.grant)}${btn('revoke',a.revoke)}${t==='owner'&&f.role!=='owner'?(f.role==='admin'?btn('rmAdmin',a.rmAdmin):btn('mkAdmin',a.mkAdmin)):''}</div>`}}
-   h+=`<hr><h3>${a.changePw}</h3><form data-sub="pw" novalidate>${fld('acPw',a.newPw,'password','','new-password')}<div class="row2">${sub('pw',a.savePw,'')}</div></form>`;
-   h+=`<hr>${AV.confirmDel?`<p class="acErr">${a.delWarn}</p><div class="row2">${btn('delyes',a.delYes,'danger')}${btn('delno',a.cancel)}</div>`:`<div class="row2">${btn('delask',a.del,'danger')}</div>`}`}}
+      <div class="row2">${btn('grant',a.grant)}${btn('revoke',a.revoke)}${t==='owner'&&f.role!=='owner'?(f.role==='admin'?btn('rmAdmin',a.rmAdmin):btn('mkAdmin',a.mkAdmin)):''}</div>`}
+    h+=`</details>`}
+   h+=`<details class="acSec" data-k="pw" ${AV.sec.pw?'open':''}><summary>${a.changePw}</summary><form data-sub="pw" novalidate>${fld('acPw',a.newPw,'password','','new-password')}<div class="row2">${sub('pw',a.savePw,'')}</div></form></details>`;
+   h+=`<div class="acFoot">${AV.confirmDel?`<p class="acErr">${a.delWarn}</p><div class="row2">${btn('delyes',a.delYes,'danger')}${btn('delno',a.cancel)}</div>`:`<button type="button" data-ac="delask" class="acDel">${a.del}</button>`}</div>`}}
  fill(a.title,t==='guest'?a.guest:a.plan[t],`<div class="ac">${h}</div>`);
  const box=$('cardBody');
  box.onclick=e=>{const b=e.target.closest('[data-ac]');if(b&&b.type!=='submit')acAct(b.dataset.ac)};
  box.onsubmit=e=>{e.preventDefault();acAct(e.target.dataset.sub)};
+ if(!box._tg){box._tg=1;box.addEventListener('toggle',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.k;if(k){AV.sec=AV.sec||{};AV.sec[k]=e.target.open}},true)}
  box.oninput=e=>{const n=e.target.name;if(n==='email'||n==='name')AV[n]=e.target.value;else if(n==='days')AV.days=e.target.value};
  if(mode!=='off'&&u&&(t==='owner'||t==='admin')&&AV.stats===null){AV.stats=false;Auth.admin.stats().then(s=>{AV.stats=s;if(cardKey==='acct')acctDraw()}).catch(()=>{AV.stats={users:0,pro:0}})}
 }
@@ -1657,6 +1657,7 @@ async function acAct(act){
   const r=await Auth.signUp(e,p,AV.name);if(r==='verify'){AV.info=a.verify;AV.tab='in'}});
  if(act==='forgot')return run(async()=>{const e=email();await Auth.recover(e);AV.info=a.resetSent;AV.view='main'});
  if(act==='recovery')return run(async()=>{const p=val('acPw');pwOk(p);await Auth.setPassword(p);AV.view='main';AV.info=a.pwSaved});
+ if(act==='pw'){AV.sec=AV.sec||{};AV.sec.pw=true}
  if(act==='pw')return run(async()=>{const p=val('acPw');pwOk(p);await Auth.setPassword(p);AV.info=a.pwSaved});
  if(act==='delask'){AV.confirmDel=true;return acctDraw()}
  if(act==='delno'){AV.confirmDel=false;return acctDraw()}
