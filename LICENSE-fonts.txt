@@ -1,0 +1,5 @@
+Yazı tipleri (SIL Open Font License 1.1, ticari kullanıma açık):
+- Inter: Copyright The Inter Project Authors (https://github.com/rsms/inter)
+- Fraunces: Copyright 2020 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces); lisans metni LICENSE-fraunces.txt
+- Lora (yalnızca Fraunces'te bulunmayan Türkçe harfler ğ Ğ ş Ş İ için): Copyright The Lora Project Authors (https://github.com/cyrealtype/Lora-Cyrillic)
+Lisans metni: https://openfontlicense.org
