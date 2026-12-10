@@ -532,8 +532,25 @@ function lifeRows(y,rec,key){const t=T[L],born=key==='d';
  const rows=people.map(p=>{const hit=lines.find(o=>!used.has(o.i)&&samePerson(p,o.v[3]));if(hit)used.add(hit.i);
   return `<li class="row2">${lead(hit?.v[1],hit?.v[2],personEmoji(p))}<div><button class="link" data-p="${p.i}">${esc(p.n[L])}</button><span class="note">${t.cats[p.cat]} · ${life(p)}</span></div>${goP(p)||(hit?noteGo(hit.v):'')}</li>`});
  return rows.concat(lines.filter(o=>!used.has(o.i)).map(o=>noteHTML(y,rec,o.i)))}
+var IMP=null;const impP=()=>IMP?Promise.resolve(IMP):fetch('w/imp.json').then(r=>r.json()).catch(()=>({})).then(j=>IMP=j);
+const MK=['w','a','p','e','c','o'];
+function evScore(v){let s=(IMP&&(IMP[v.art]||IMP[v[4]]))||0;if(v.w)s+=25;if(/\b(fall of|conquest|capture[sd]?|siege|battle of|declares? war|revolution|treaty)\b/i.test(v[3]||''))s+=6;return s}
+function evList(rec,loc){const rows=rec[1],out={};
+ const wd=rows.filter(v=>v.w&&v[5]!=null&&MK.includes(v[0]));
+ rows.forEach((v,i)=>{if(!MK.includes(v[0])||(v[5]!=null)===!!loc)return;
+  if(!v.w&&v[5]!=null&&wd.some(o=>o[0]===v[0]&&Math.hypot(o[5]-v[5],o[6]-v[6])<1.5))return;
+  (out[v[0]]??=[]).push(i)});
+ for(const k in out)out[k].sort((a,b)=>evScore(rows[b])-evScore(rows[a])||a-b);return out}
+function evTitle(v){if(v.w)return(L==='tr'&&v[7])||v[3];if(v.art)return artTitle(v);
+ let s=((L==='tr'&&v[7])||v[3]||'').replace(/^(Spring|Summer|Autumn|Winter)\s*[–—-]\s*/,'').replace(/^(By )?(January|February|March|April|May|June|July|August|September|October|November|December)( \d{1,2})?\s*[–—-]\s*/,'');
+ const m=L==='en'&&s.match(/\b((?:Battle|Siege|War|Treaty|Rebellion|Revolt|Uprising|Conquest|Capture|Sack|Massacre|Peace)s? of [A-Z][\w'’\-]*(?: (?:of |de |the )?[A-Z][\w'’\-]*){0,3})/);
+ if(m)return m[1];const w=s.split(/\s+/);return w.length>9?w.slice(0,9).join(' ').replace(/[,;:–—]$/,'')+'…':s}
+function evRow(y,rec,i){const v=rec[1][i],t=esc(evTitle(v));
+ const body=v.art?`<button class="rowArt" data-art="${esc(v.art)}" data-ay="${y}" data-ax="${i}"><b class="at"${artPending(v)?` data-at="${esc(v.art)}"`:''}>${t}</b><span class="more">${ZT[L].moreInfo}${ico('caret-right')}</span></button>`
+  :v.w?`<b>${t}</b>`:`<details class="evd"><summary><b>${t}</b></summary>${noteHTML(y,rec,i).replace(/^<li[^>]*>.*?<div>/s,'<div>').replace(/<\/div>.*$/s,'</div>')}</details>`;
+ return `<li class="row2">${lead(v[1],v[2],rowEmoji(v))}<div>${body}</div>${noteGo(v)}</li>`}
 async function loadMarks(y){let list=[];
- try{const {rec}=await yearData(y);if(rec)list=rec[1].map((v,i)=>({v,i})).filter(o=>o.v[5]!=null).map(o=>({k:MARK[o.v[0]]?o.v[0]:'p',x:o.v[5],y:o.v[6],i:o.i,em:rowEmoji(o.v)}));
+ try{const {rec}=await yearData(y);if(rec){const el=evList(rec);list=[];for(const k in el)for(const i of el[k]){const v=rec[1][i];list.push({k,x:v[5],y:v[6],i,em:rowEmoji(v)})}}
   else list=nearEvs(y).map(({e,i})=>({k:'c',x:e.x,y:e.y,ev:i,em:eventEmoji(null,e.n.en)}))}catch(e){}
  if(y!==year&&!playing)return;marks={y,list};dirty=true}
 function drawMarks(c){
@@ -800,10 +817,11 @@ async function yearCard(){
  const y=year,t=T[L];let rec=null,list=[],failed=false;
  const [D]=await Promise.all([dunya(),yearData(y).then(r=>({rec,list}=r)).catch(()=>{failed=true})]);
  if(y!==year||cardKey!=='year')return;
- const sec={};
+ const sec={},secX={};
  const woRows=[];
  // Vikipedi satırları ve Wikidata olayları tarih sırasıyla karışık listelenir (tarihsizler sonda)
- if(rec)rec[1].map((v,i)=>i).sort((a,b)=>{const x=rec[1][a],z=rec[1][b];return (x[1]||13)-(z[1]||13)||(x[2]||32)-(z[2]||32)||a-b}).forEach(i=>{const v=rec[1][i];if(v[0]==='wo')woRows.push({v,i});else if(v[0]!=='d'&&v[0]!=='x')(sec[v[0]]??=[]).push(noteHTML(y,rec,i))});
+ if(rec)rec[1].map((v,i)=>i).sort((a,b)=>{const x=rec[1][a],z=rec[1][b];return (x[1]||13)-(z[1]||13)||(x[2]||32)-(z[2]||32)||a-b}).forEach(i=>{const v=rec[1][i];if(v[0]==='wo')woRows.push({v,i});else if(v[0]!=='d'&&v[0]!=='x'&&!MK.includes(v[0]))(sec[v[0]]??=[]).push(noteHTML(y,rec,i))});
+ if(rec){await impP();const el=evList(rec,0),eu=evList(rec,1);for(const k of MK){if(el[k])sec[k]=el[k].map(i=>evRow(y,rec,i));if(eu[k]){(sec[k]??=[]);secX[k]=eu[k].map(i=>evRow(y,rec,i))}}}
  else for(const {e,i} of nearEvs(y))(sec.ev??=[]).push(`<li class="row2">${lead(0,0,eventEmoji(null,e.n.en))}<div><b>${fmt(e.y0)}</b> <button class="link" data-ev="${i}">${e.n[L]}</button></div>${goBtn('xy',[e.x,e.y,0].join(','))}</li>`);
  for(const k of ['d','x']){const rows=lifeRows(y,rec,k);if(rows.length)sec[k]=rows}
  const alive=PEOPLE.filter(p=>aliveAt(p,y));
@@ -817,7 +835,7 @@ async function yearCard(){
  fill(`${fmt(y)} ${t.inYear}`,ERAS.filter(e=>e.a<=y).pop()?.n[L]||'',
   `${rec?'':`<p class="note">${failed?t.yFail:t.noRec}</p><p class="chips">${near.map(v=>`<button data-quick="${v}">${t.nearest}: ${yr(v)}</button>`).join('')}</p>`}
   <div class="tabs" role="tablist">${keys.map(k=>`<button class="tab" role="tab" data-tab="${k}" aria-pressed="${k===cur}" aria-selected="${k===cur}" style="--c:${TAB_C[k]}">${gsvg(TAB_EM[k])}${t.cat[k]}${k==='wo'?'':`<span class="n">${k==='al'?num(alive.length):sec[k].length}</span>`}</button>`).join('')}</div>
-  ${cur==='wo'?worldHTML(y,rec,woRows,D):cur==='al'?`<p class="note">${t.alNote(num(alive.length),num(alive.filter(p=>y-p.b<15).length),fmt(y))}</p><input id="alq" type="search" placeholder="${t.alFind}" value="${esc(al.q)}"><div id="alBox">${aliveList()}</div>`:`<ul>${cur?sec[cur].join(''):`<li>${t.none}</li>`}</ul>${rec?noteSrc(rec):''}`}`)
+  ${cur==='wo'?worldHTML(y,rec,woRows,D):cur==='al'?`<p class="note">${t.alNote(num(alive.length),num(alive.filter(p=>y-p.b<15).length),fmt(y))}</p><input id="alq" type="search" placeholder="${t.alFind}" value="${esc(al.q)}"><div id="alBox">${aliveList()}</div>`:`<ul>${cur?sec[cur].join(''):`<li>${t.none}</li>`}</ul>${secX[cur]?.length?`<details class="evx"><summary>${L==='tr'?'Konumu belirsiz':'Location unknown'} (${secX[cur].length})</summary><ul>${secX[cur].join('')}</ul></details>`:''}${rec?noteSrc(rec):''}`}`)
  const on=$('cardBody').querySelector('.tab[aria-pressed=true]');if(on){const b=on.parentNode;b.scrollLeft=Math.max(0,on.offsetLeft-b.clientWidth/2+on.offsetWidth/2)}
  const inp=$('alq');if(inp)inp.oninput=()=>{al.q=inp.value;al.n=40;$('alBox').innerHTML=aliveList()}}
 const showYear=()=>{selected=null;person=null;openCard('year',yearCard)};
