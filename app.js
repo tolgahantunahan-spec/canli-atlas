@@ -441,10 +441,13 @@ function siteEmoji(s){const hit=SITE_RX.find(r=>r[0].test(s.n.en));return hit?hi
 let PORT={};fetch('portraits.json').then(r=>r.ok?r.json():{}).then(o=>{PORT=o;resetSprites()}).catch(()=>{});
 const pimgs=new Map();
 const portUrl=f=>'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(f)+'?width=96';
-function portImg(p){const e=PORT[p.n.en];if(!e)return null;let im=pimgs.get(e[0]);
- if(!im){im=new Image();im.referrerPolicy='no-referrer';im.onload=()=>resetSprites();im.onerror=()=>{im.bad=1};im.src=portUrl(e[0]);pimgs.set(e[0],im)}
- return im.complete&&im.naturalWidth&&!im.bad?im:null}
-function drawFace(g,im,r){g.save();g.beginPath();g.arc(0,0,r,0,7);g.clip();const w=im.naturalWidth,h=im.naturalHeight,s=Math.min(w,h),sx=(w-s)/2,sy=h>w?Math.min(h-s,h*.04):(h-s)/2;g.drawImage(im,sx,sy,s,s,-r,-r,2*r,2*r);g.restore()}
+const loadImg=(key,src)=>{let im=pimgs.get(key);if(!im){im=new Image();im.onload=()=>resetSprites();im.onerror=()=>{im.bad=1};im.src=src;pimgs.set(key,im)}return im.complete&&im.naturalWidth&&!im.bad?im:null};
+// portraits.json: {İngilizce ad: [sayfa, sıra, Commons dosya adı, lisans]}; sayfa >= 0 ise pt<sayfa>.webp içinde 64 px'lik kare (20 sütun), değilse Commons'tan canlı
+function portImg(p){const e=PORT[p.n.en];if(!e)return null;
+ if(e[0]>=0){const im=loadImg('s'+e[0],`pt${e[0]}.webp`);return im?{im,sx:(e[1]%20)*64,sy:Math.floor(e[1]/20)*64,sw:64,sh:64}:null}
+ const im=loadImg(e[2],portUrl(e[2]));if(!im)return null;const w=im.naturalWidth,h=im.naturalHeight,m=Math.min(w,h);
+ return{im,sx:(w-m)/2,sy:h>w?Math.min(h-m,h*.04):(h-m)/2,sw:m,sh:m}}
+function drawFace(g,d,r){g.save();g.beginPath();g.arc(0,0,r,0,7);g.clip();g.drawImage(d.im,d.sx,d.sy,d.sw,d.sh,-r,-r,2*r,2*r);g.restore()}
 function portrait(c,p,x,y,more){const nm=p.n[L];
  if(!label(c,nm+(more||''),x,y+25,C.fg,C.panel,'600 12px Inter,sans-serif'))return false;
  const ini=initials(nm);
@@ -853,7 +856,7 @@ const CAT_C={L:'#6a4bc4',M:'#c0392b',B:'#2575b8',F:'#2f6f8f',S:'#a3326b',E:'#8a5
 function initials(name){const w=name.replace(/\(.*?\)/g,'').split(/[\s-]+/).filter(x=>x&&!/^[IVXLC]+\.?$/.test(x)&&!/^(of|the|de|da|di|von|van|der|al|el|ibn|bin|bey|paşa|han|sultan|ve|and|y)$/i.test(x)&&/^\p{Lu}/u.test(x));
  if(!w.length)return name.trim().charAt(0).toLocaleUpperCase(L);return (w[0].charAt(0)+(w.length>1?w[w.length-1].charAt(0):'')).toLocaleUpperCase(L)}
 function portCredit(p){const e=PORT[p.n.en];if(!e)return'';
- return `<p class="note">${L==='tr'?'Portre':'Portrait'}: <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(e[0].replace(/ /g,'_'))}" target="_blank" rel="noopener">Wikimedia Commons</a> · ${e[1]==='CC0'?'CC0':L==='tr'?'Kamu malı':'Public domain'}</p>`}
+ return `<p class="note">${L==='tr'?'Portre':'Portrait'}: <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(e[2].replace(/ /g,'_'))}" target="_blank" rel="noopener">Wikimedia Commons</a> · ${e[3]==='CC0'?'CC0':L==='tr'?'Kamu malı':'Public domain'}</p>`}
 function infoPerson(p){selected=null;person=p.x==null?null:p;shownPerson=p;
  openCard('person',async()=>{const d=p.detail,l=L,[f,all,pd]=await Promise.all([facts(p.n.en),bios(l),pDetail(p.n.en)]),bio=all[p.n.en],art=await articleFast(pd?.ar),line=bio||p.cur||d?'':await shortLine(l,p.n.en);if(cardKey!=='person'||shownPerson!==p||l!==L)return;
   const link=!p.cur&&L==='en'?srcA('https://en.wikipedia.org/wiki/'+encodeURIComponent(p.link),T[L].src):wiki(p.n[L]);
