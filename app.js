@@ -710,7 +710,7 @@ const ZT={
   artH:'Vikipedi özeti',artTr:t=>`Türkçe Vikipedi, “${t}” maddesinin giriş bölümü (CC BY-SA 4.0); kısaltıldı.`,artEn:t=>`İngilizce Vikipedi, “${t}” maddesinin giriş bölümü (CC BY-SA 4.0); kısaltıldı.`,
   noTrArt:'Bu konunun Türkçe Vikipedi maddesi uygulamada yok; İngilizce maddenin girişi gösteriliyor.',noArt:'Bu konu için uygulamada özet yok.',back:'Önceki karta dön',
   pop:'Dünya nüfusu',le:'Ortalama yaşam süresi',leU:n=>`${n} yıl`,est:'tahmin',popSrc:s=>`Kaynak: Our World in Data (CC BY 4.0)${s?'; '+s:''}. Ara yıllar komşu tahminlerden hesaplandı.`,
-  found:'Kurulan şehirler',disc:'Buluşlar ve keşifler',trw:y=>`Türkçe Vikipedi’de ${y}`,trwMore:n=>`${n} satır daha`,trwSrc:(u,t)=>`Kaynak: Türkçe Vikipedi, ${u} maddesinin “Olaylar” bölümü (CC BY-SA 4.0); biçimleme temizlendi.`,
+  found:'Kurulan şehirler',disc:'Buluşlar ve keşifler',trw:y=>`Bu yıl içerisinde`,trwMore:n=>`${n} satır daha`,trwSrc:(u,t)=>`Kaynak: Türkçe Vikipedi, ${u} maddesinin “Olaylar” bölümü (CC BY-SA 4.0); biçimleme temizlendi.`,
   noWo:'Bu yıl için ek dünya verisi yok.',details:'Ayrıntılar',wdNote:'Kaynak: Wikidata (CC0).',
   f:'Alanı',m:'Akımı',e:'Eğitimi',t:'Hocaları',s:'Öğrencileri',p:'Görevleri',w:'Eserleri',a:'Ödülleri',
   cap:'Başkent',gov:'Yönetim',rel:'Din',cur:'Para birimi',lang:'Dil',popN:'Nüfus',mil:'milyon',bil:'milyar',evH:'Olaylar',evNote:'Wikidata olayları'},
@@ -718,7 +718,7 @@ const ZT={
   artH:'Wikipedia summary',artTr:t=>`Turkish Wikipedia, lead section of “${t}” (CC BY-SA 4.0); shortened.`,artEn:t=>`English Wikipedia, lead section of “${t}” (CC BY-SA 4.0); shortened.`,
   noTrArt:'',noArt:'No summary for this topic in the app.',back:'Back to previous card',
   pop:'World population',le:'Average life expectancy',leU:n=>`${n} years`,est:'estimate',popSrc:s=>`Source: Our World in Data (CC BY 4.0)${s?'; '+s:''}. In-between years are calculated from neighbouring estimates.`,
-  found:'Cities founded',disc:'Inventions and discoveries',trw:y=>`Turkish Wikipedia on ${y}`,trwMore:n=>`${n} more lines`,trwSrc:(u,t)=>`Source: Turkish Wikipedia, “Events” section of ${u} (CC BY-SA 4.0); formatting removed.`,
+  found:'Cities founded',disc:'Inventions and discoveries',trw:y=>`During this year`,trwMore:n=>`${n} more lines`,trwSrc:(u,t)=>`Source: Turkish Wikipedia, “Events” section of ${u} (CC BY-SA 4.0); formatting removed.`,
   noWo:'No extra world data for this year.',details:'Details',wdNote:'Source: Wikidata (CC0).',
   f:'Field',m:'Movement',e:'Education',t:'Teachers',s:'Students',p:'Offices',w:'Works',a:'Awards',
   cap:'Capital',gov:'Government',rel:'Religion',cur:'Currency',lang:'Language',popN:'Population',mil:'million',bil:'billion',evH:'Events',evNote:'Wikidata events'}};
