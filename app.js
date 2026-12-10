@@ -503,7 +503,11 @@ const RIVER={Nile:['Nil'],'Blue Nile':['Mavi Nil'],'White Nile':['Beyaz Nil'],'V
 function riverName(tr,en){const r=RIVER[String(en).replace(/\s+/g,' ')];return r?(L==='tr'?r[0]:r[1]||en):L==='tr'?tr:en}
 
 // ---- harita renkleri: her devlete bayrağından türetilen tek pastel ton (colors.js)
-function colorOf(f){const hit=COL[f.s||f.n]||COL[f.n];if(hit)return hit;const h=hue(f.s||f.n);return[`hsl(${h} 58% 81%)`,`hsl(${h} 28% 36%)`,`hsl(${h} 42% 36%)`]}
+const _sf={};
+function soften(hex,ks,kl){const key=hex+ks+kl;if(_sf[key])return _sf[key];const n=parseInt(hex.slice(1),16),r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b);let h=0,sat=0;const l=(mx+mn)/2,d=mx-mn;
+ if(d){sat=d/(1-Math.abs(2*l-1));h=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60}
+ return _sf[key]=`hsl(${Math.round(h)} ${Math.round(sat*100*ks)}% ${Math.round(Math.min(92,(l*100)*kl+(100-l*100)*(1-kl)*0+0))}%)`}
+function colorOf(f){const hit=COL[f.s||f.n]||COL[f.n];if(hit)return[soften(hit[0],.42,.97),soften(hit[1],.5,1),soften(hit[2],.5,1)];const h=hue(f.s||f.n);return[`hsl(${h} 26% 78%)`,`hsl(${h} 28% 36%)`,`hsl(${h} 42% 36%)`]}
 
 // ---- döneme göre bayraklar (yalnızca kartlarda)
 const FLAG_ROWS=6;
@@ -513,7 +517,7 @@ const flagTag=(i,w)=>{const h=w*2/3,row=Math.floor(i/FLAG_COLS);
  return `<span class="flag" style="width:${w}px;height:${Math.round(h)}px;background:url(fl${Math.floor(row/FLAG_ROWS)}.webp) -${(i%FLAG_COLS)*w}px -${(row%FLAG_ROWS)*h}px/${FLAG_COLS*w}px ${FLAG_ROWS*h}px"></span>`};
 
 // ---- olay işaretleri
-const MARK={w:['#c0392b','Crossed swords'],a:['#1e8c6e','Handshake'],p:['#6a4bc4','Classical building'],e:['#b57a00','Money bag'],c:['#2575b8','Books'],o:['#5f6368','Warning'],h:['#a3326b','Baby'],s:['#4d5d66','Amphora']};
+const MARK={w:['#B0675B','Crossed swords'],a:['#6E9A8A','Handshake'],p:['#8A7FAE','Classical building'],e:['#B59A5B','Money bag'],c:['#6B8FAE','Books'],o:['#8B8B85','Warning'],h:['#A9788A','Baby'],s:['#8B8579','Amphora']};
 const off=new Set();
 const markSprite=(k,em,n)=>sprite(`m|${k}|${em}|${n}`,48,48,g=>{const col=MARK[k][0];g.beginPath();g.arc(0,0,13,0,7);g.fillStyle=col;g.fill();g.lineWidth=2;g.strokeStyle=C.panel;g.stroke();
  glyph(g,em,0,0,15,'#fff');
@@ -804,7 +808,7 @@ async function openEvq(i){const r=ARA?.[i];if(!r)return;stop();set(r[0]);
 
 // yıl kartı: tek seferde tek başlık
 const TAB_EM={w:'Crossed swords',a:'Handshake',p:'Classical building',e:'Money bag',c:'Books',o:'Warning',ev:'Scroll',d:'Baby',x:'Candle',al:'Person',wo:'Compass'};
-const TAB_C={w:'#c0392b',a:'#1e8c6e',p:'#6a4bc4',e:'#b57a00',c:'#2575b8',o:'#5f6368',ev:'#7a5c3e',d:'#a3326b',x:'#5f6368',al:'#2f6f8f',wo:'#2a8a3e'};
+const TAB_C={w:'#B0675B',a:'#6E9A8A',p:'#8A7FAE',e:'#B59A5B',c:'#6B8FAE',o:'#8B8B85',ev:'#9A7F62',d:'#A9788A',x:'#8B8B85',al:'#6F94A3',wo:'#7C9A72'};
 let yTab=null;
 // yaşayanlar listesi: sayaçla aynı küme, parça parça ve aranabilir
 let al={y:null,n:40,q:'',all:[]};
@@ -877,7 +881,7 @@ const bioNote={tr:'Özet paragrafı bu atlas için yapay zekâ yardımıyla yaz�
 const lineCache={};
 async function shortLine(l,name){const k=l+hash(name)%16;try{return (await (lineCache[k]??=getJSON(`l/${k}.json`).catch(e=>{delete lineCache[k];throw e})))[name]||''}catch(e){return''}}
 // kişi kartı başlığı: alan renginde baş harf rozeti
-const CAT_C={L:'#6a4bc4',M:'#c0392b',B:'#2575b8',F:'#2f6f8f',S:'#a3326b',E:'#8a5a2b',D:'#1e8c6e',K:'#b57a00',T:'#4d5d66',H:'#c2571a',I:'#7d6a12',P:'#2a8a3e',O:'#5f6368'};
+const CAT_C={L:'#8A7FAE',M:'#B0675B',B:'#6B8FAE',F:'#6F94A3',S:'#A9788A',E:'#9A7F62',D:'#6E9A8A',K:'#B59A5B',T:'#7F8C92',H:'#B98462',I:'#A09A5E',P:'#7C9A72',O:'#8B8B85'};
 function initials(name){const w=name.replace(/\(.*?\)/g,'').split(/[\s-]+/).filter(x=>x&&!/^[IVXLC]+\.?$/.test(x)&&!/^(of|the|de|da|di|von|van|der|al|el|ibn|bin|bey|paşa|han|sultan|ve|and|y)$/i.test(x)&&/^\p{Lu}/u.test(x));
  if(!w.length)return name.trim().charAt(0).toLocaleUpperCase(L);return (w[0].charAt(0)+(w.length>1?w[w.length-1].charAt(0):'')).toLocaleUpperCase(L)}
 function portCredit(p){const e=PORT[p.n.en];if(!e)return'';
@@ -1204,7 +1208,7 @@ function lang(l){L=l;try{localStorage.setItem('lang',l)}catch(e){}
  $('cta').innerHTML=t.cta.replace(' →','')+' '+ico('arrow-right');$('goBtn').innerHTML=ico('arrow-right');$('goBtn').setAttribute('aria-label',t.go2);$('goBtn').title=t.go2;$('pickX').textContent=t.close;$('pickOk').textContent=t.ok;$('pickTitle').textContent=t.pick;
  for(const [id,label] of [['filter',t.filters],['pickBtn',t.pick],['fine',t.ruler]]){$(id).setAttribute('aria-label',label);$(id).title=label}
  $('era2').innerHTML=`<option value="1">${t.ce}</option><option value="-1">${t.bce}</option>`;for(const b of document.querySelectorAll('.era button'))b.textContent=b.dataset.era==='1'?t.ce:t.bce;syncEra();
- $('legend').innerHTML=['w','a','p','e','c','o','k','s'].map(k=>`<button data-layer="${k}" aria-pressed="${!off.has(k)}"><i><svg viewBox="0 0 256 256" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="${k==='k'?GLY.user:GLY[EMO2PH[MARK[k][1]]]}"/></svg></i>${k==='k'?t.people:k==='s'?t.sites:t.cat[k]}</button>`).join('');
+ $('legend').innerHTML=['w','a','p','e','c','o','k','s'].map(k=>`<button data-layer="${k}" aria-pressed="${!off.has(k)}"><i style="background:${k==='k'?'#7A6F5F':MARK[k][0]}"><svg viewBox="0 0 256 256" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="${k==='k'?GLY.user:GLY[EMO2PH[MARK[k][1]]]}"/></svg></i>${k==='k'?t.people:k==='s'?t.sites:t.cat[k]}</button>`).join('');
  set(year);panel();dirty=true;cardFn?.();dockSize();try{acctBtn()}catch(e){}}
 $('lang').onclick=()=>lang(L==='tr'?'en':'tr');
 const dockSize=()=>document.documentElement.style.setProperty('--dock',$('dock').offsetHeight+'px');
