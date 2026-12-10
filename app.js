@@ -811,7 +811,7 @@ let al={y:null,n:40,q:'',all:[]};
 function aliveList(){const t=T[L],q=fold(al.q.trim());
  const list=q?al.all.filter(p=>((p.f??={})[L]??=fold(p.n.tr+' '+p.n.en)).includes(q)):al.all;
  const age=p=>al.y-p.b-(p.b<0&&al.y>0?1:0);
- return `<ul>${list.slice(0,al.n).map(p=>`<li class="row2">${lead(0,0,personEmoji(p))}<div><button class="link" data-p="${p.i}">${esc(p.n[L])}</button><span class="note">${t.cats[p.cat]} · ${life(p)}${p.nb?'':' · '+t['yaş']((p.ab?'≈ ':'')+age(p))}</span></div>${goP(p)}</li>`).join('')||`<li>${t.empty}</li>`}</ul>
+ return `<ul>${list.slice(0,al.n).map(p=>`<li class="row2 pr">${pfSpan(p)}<div><button class="link" data-p="${p.i}">${esc(p.n[L])}</button><span class="note">${t.cats[p.cat]} · ${life(p)}${p.nb?'':' · '+t['yaş']((p.ab?'≈ ':'')+age(p))}</span></div>${goP(p)}</li>`).join('')||`<li>${t.empty}</li>`}</ul>
  <p class="note">${t.alShown(num(Math.min(al.n,list.length)),num(list.length))}</p>${list.length>al.n?`<p class="chips"><button data-more="1">${t.alMore}</button></p>`:''}`}
 async function yearCard(){
  const y=year,t=T[L];let rec=null,list=[],failed=false;
@@ -837,7 +837,7 @@ async function yearCard(){
   <div class="tabs" role="tablist">${keys.map(k=>`<button class="tab" role="tab" data-tab="${k}" aria-pressed="${k===cur}" aria-selected="${k===cur}" style="--c:${TAB_C[k]}">${gsvg(TAB_EM[k])}${t.cat[k]}${k==='wo'?'':`<span class="n">${k==='al'?num(alive.length):sec[k].length}</span>`}</button>`).join('')}</div>
   ${cur==='wo'?worldHTML(y,rec,woRows,D):cur==='al'?`<p class="note">${t.alNote(num(alive.length),num(alive.filter(p=>y-p.b<15).length),fmt(y))}</p><input id="alq" type="search" placeholder="${t.alFind}" value="${esc(al.q)}"><div id="alBox">${aliveList()}</div>`:`<ul>${cur?sec[cur].join(''):`<li>${t.none}</li>`}</ul>${secX[cur]?.length?`<details class="evx"><summary>${L==='tr'?'Konumu belirsiz':'Location unknown'} (${secX[cur].length})</summary><ul>${secX[cur].join('')}</ul></details>`:''}${rec?noteSrc(rec):''}`}`)
  const on=$('cardBody').querySelector('.tab[aria-pressed=true]');if(on){const b=on.parentNode;b.scrollLeft=Math.max(0,on.offsetLeft-b.clientWidth/2+on.offsetWidth/2)}
- const inp=$('alq');if(inp)inp.oninput=()=>{al.q=inp.value;al.n=40;$('alBox').innerHTML=aliveList()}}
+ const inp=$('alq');pfTick($('cardBody'));if(inp)inp.oninput=()=>{al.q=inp.value;al.n=40;$('alBox').innerHTML=aliveList();pfTick($('alBox'))}}
 const showYear=()=>{selected=null;person=null;openCard('year',yearCard)};
 
 // harita işareti kartı
@@ -1153,7 +1153,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   whenReady(()=>{const f=snap?.find(f=>s.ids.includes(f.n));if(f){focusOn(f.m.cx,f.m.cy,Math.max(2,Math.min(14,140/Math.max(f.m.w,f.m.h,4))));infoPolity(f.n)}else openCard('state',()=>fill(s.n[L],`${T[L].founded}: ${yr(s.from)}`,(year<s.from||year>(s.to||NOW)?`<p class="status off">${T[L].outside(fmt(year))}</p>`:'')+brief(s.n.en,'state')+rulersHTML(s)))})}
  else if(d.jump!=null){stop();set(+d.jump)}
  else if(d.quick!=null){stop();set(+d.quick);if(cardKey!=='year'){yTab=null;showYear()}}
- else if(d.more!=null){al.n+=60;$('alBox').innerHTML=aliveList()}
+ else if(d.more!=null){al.n+=60;$('alBox').innerHTML=aliveList();pfTick($('alBox'))}
  else if(d.tab!=null){yTab=d.tab;yearCard()}
  else if(d.layer!=null){off.has(d.layer)?off.delete(d.layer):off.add(d.layer);b.setAttribute('aria-pressed',!off.has(d.layer));dirty=true}});
 $('head').onclick=()=>cardKey==='year'?closeInfo():showYear();
@@ -1392,8 +1392,12 @@ function drawLifePeople(c){
    if(boxes.some(q=>x<q[0]+q[2]&&x+w>q[0]&&y<q[1]+q[3]&&y+14>q[1]))continue;
    if(placed.some(q=>q!==o&&q.x>x-R&&q.x<x+w+R&&q.y>y-R&&q.y<y+14+R))continue;
    boxes.push([x,y,w,14]);label(c,n,o.x,o.y+R+9,C.fg,C.panel,'600 11px Inter,sans-serif')}}}
+const pfSpan=p=>`<span class="pf" data-pf="${p.i}"></span>`;
+function pfTick(root,n=0){let wait=0;for(const sp of root.querySelectorAll('.pf[data-pf]')){const p=PEOPLE[+sp.dataset.pf];if(!p)continue;const d=portImg(p);if(!d){wait=1;continue}
+  const c=document.createElement('canvas');c.width=c.height=72;const g=c.getContext('2d');g.translate(36,36);drawFace(g,d,36);sp.textContent='';sp.appendChild(c);sp.removeAttribute('data-pf')}
+ if(wait&&n<14)setTimeout(()=>pfTick(root,n+1),350);else if(wait)for(const sp of root.querySelectorAll('.pf[data-pf]')){const p=PEOPLE[+sp.dataset.pf];sp.textContent=p?initials(p.n.en):'';sp.style.cssText='display:inline-flex;align-items:center;justify-content:center;font:700 13px Inter,sans-serif;color:var(--fg)';sp.removeAttribute('data-pf')}}
 function crowdCard(list){selected=null;person=null;const t=T[L];
- openCard('crowd',()=>fill(`${list.length} ${t.people_}`,fmt(year),`<ul>${list.map(p=>`<li class="row2">${lead(0,0,personEmoji(p))}<div><button class="link" data-p="${p.i}">${esc(p.n[L])}</button><span class="note">${t.cats[p.cat]} · ${life(p)}</span></div>${goP(p)}</li>`).join('')}</ul>`))}
+ openCard('crowd',()=>fill(`${list.length} ${t.people_}`,fmt(year),`<ul>${list.map(p=>`<li class="row2 pr">${pfSpan(p)}<div><button class="link" data-p="${p.i}">${esc(p.n[L])}</button><span class="note">${t.cats[p.cat]} · ${life(p)}</span></div>${goP(p)}</li>`).join('')}</ul>`));pfTick($('cardBody'))}
 
 // atlasın sol altında anlık dünya nüfusu (cetvelle birlikte değişir; kaynak: w/dunya.json)
 var _wD=null;
