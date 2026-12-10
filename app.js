@@ -437,15 +437,22 @@ const SITE_RX=[[/Mecca/,'Kaaba'],[/Mosque|Dome of the Rock|Mevlana|Taj Mahal/,'M
 const SITE_EM={p:'Amphora',t:'Classical building',w:'Castle',c:'Cityscape',o:'Graduation cap',x:'Crossed swords',m:'Classical building'};
 function siteEmoji(s){const hit=SITE_RX.find(r=>r[0].test(s.n.en));return hit?hit[1]:s.k==='c'&&s.a<1000?'Amphora':SITE_EM[s.k]||'Round pushpin'}
 // ---- portre işaretçisi: yuvarlak, baş harfli (lisansı uygun portre bulununca resimle değiştirilecek)
-const ROMAN=/^(I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII|XIII|XIV|XV|XVI|XVII|XVIII|XIX|XX)\.?$/,PART=/^(of|the|de|di|da|del|von|van|bin|ibn|el|al)$/i;
-function initials(name){const w=String(name).replace(/\(.*?\)/g,'').split(/\s+/).filter(x=>/^\p{L}/u.test(x)&&!ROMAN.test(x)&&!PART.test(x));
- if(!w.length)return'?';const a=[...w[0]][0],b=w.length>1?[...w[w.length-1]][0]:'';return(a+b).toLocaleUpperCase(L==='tr'?'tr':'en')}
+// ---- lisansı uygun (kamu malı / CC0) portre resimleri: portraits.json = {İngilizce ad: [Commons dosya adı, lisans]}
+let PORT={};fetch('portraits.json').then(r=>r.ok?r.json():{}).then(o=>{PORT=o;resetSprites()}).catch(()=>{});
+const pimgs=new Map();
+const portUrl=f=>'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(f)+'?width=96';
+function portImg(p){const e=PORT[p.n.en];if(!e)return null;let im=pimgs.get(e[0]);
+ if(!im){im=new Image();im.referrerPolicy='no-referrer';im.onload=()=>resetSprites();im.onerror=()=>{im.bad=1};im.src=portUrl(e[0]);pimgs.set(e[0],im)}
+ return im.complete&&im.naturalWidth&&!im.bad?im:null}
+function drawFace(g,im,r){g.save();g.beginPath();g.arc(0,0,r,0,7);g.clip();const w=im.naturalWidth,h=im.naturalHeight,s=Math.min(w,h),sx=(w-s)/2,sy=h>w?Math.min(h-s,h*.04):(h-s)/2;g.drawImage(im,sx,sy,s,s,-r,-r,2*r,2*r);g.restore()}
 function portrait(c,p,x,y,more){const nm=p.n[L];
  if(!label(c,nm+(more||''),x,y+25,C.fg,C.panel,'600 12px Inter,sans-serif'))return false;
  const ini=initials(nm);
- stamp(c,sprite(`pt|${ini}`,44,44,g=>{g.beginPath();g.arc(0,2,16,0,7);g.fillStyle='rgba(0,0,0,.18)';g.fill();
-  g.beginPath();g.arc(0,0,16,0,7);g.fillStyle=C.panel;g.fill();g.lineWidth=3;g.strokeStyle=C.accent;g.stroke();
-  g.fillStyle=C.fg;g.font='700 13px Inter,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(ini,0,.5)}),x,y);
+ const im=portImg(p);
+ stamp(c,sprite(`pt|${ini}|${im?p.n.en:''}`,44,44,g=>{g.beginPath();g.arc(0,2,16,0,7);g.fillStyle='rgba(0,0,0,.18)';g.fill();
+  g.beginPath();g.arc(0,0,16,0,7);g.fillStyle=C.panel;g.fill();
+  if(im)drawFace(g,im,14.5);else{g.fillStyle=C.fg;g.font='700 13px Inter,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(ini,0,.5)}
+  g.beginPath();g.arc(0,0,15.5,0,7);g.lineWidth=3;g.strokeStyle=C.accent;g.stroke()}),x,y);
  boxes.push([x-19,y-19,x+19,y+19]);return true}
 // ---- seçili kişi: diğer işaretlerle aynı dil; yumuşak hale, emojili yuvarlak ve altında ad
 const isPicked=p=>!!person&&p.n.en===person.n.en;
@@ -456,7 +463,7 @@ function reservePicked(){const {x,y,w,tx}=pickedSpot();boxes.push([x-24,y-24,x+2
 function drawPicked(c){const {x,y,tx}=pickedSpot(),name=person.n[L];
  c.beginPath();c.arc(x,y,23,0,7);c.fillStyle=C.accent;c.globalAlpha=.22;c.fill();c.globalAlpha=1;
  c.beginPath();c.arc(x,y,16,0,7);c.fillStyle=C.panel;c.fill();c.lineWidth=2.5;c.strokeStyle=C.accent;c.stroke();
- c.fillStyle=C.accent;c.font='700 13px Inter,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(initials(name),x,y+.5);
+ {const im=portImg(person);if(im){c.save();c.translate(x,y);drawFace(c,im,14);c.restore()}else{c.fillStyle=C.accent;c.font='700 13px Inter,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(initials(name),x,y+.5)}}
  c.font=PICK_FONT;c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=3.5;c.strokeStyle=C.panel;c.strokeText(name,tx,y+32);c.fillStyle=C.accent;c.fillText(name,tx,y+32)}
 
 // ---- ön hazırlık: her işaret ve ad bir kez küçük bir görüntüye çizilir, karelerde yalnızca kopyalanır
@@ -845,10 +852,12 @@ async function shortLine(l,name){const k=l+hash(name)%16;try{return (await (line
 const CAT_C={L:'#6a4bc4',M:'#c0392b',B:'#2575b8',F:'#2f6f8f',S:'#a3326b',E:'#8a5a2b',D:'#1e8c6e',K:'#b57a00',T:'#4d5d66',H:'#c2571a',I:'#7d6a12',P:'#2a8a3e',O:'#5f6368'};
 function initials(name){const w=name.replace(/\(.*?\)/g,'').split(/[\s-]+/).filter(x=>x&&!/^[IVXLC]+\.?$/.test(x)&&!/^(of|the|de|da|di|von|van|der|al|el|ibn|bin|bey|paşa|han|sultan|ve|and|y)$/i.test(x)&&/^\p{Lu}/u.test(x));
  if(!w.length)return name.trim().charAt(0).toLocaleUpperCase(L);return (w[0].charAt(0)+(w.length>1?w[w.length-1].charAt(0):'')).toLocaleUpperCase(L)}
+function portCredit(p){const e=PORT[p.n.en];if(!e)return'';
+ return `<p class="note">${L==='tr'?'Portre':'Portrait'}: <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(e[0].replace(/ /g,'_'))}" target="_blank" rel="noopener">Wikimedia Commons</a> · ${e[1]==='CC0'?'CC0':L==='tr'?'Kamu malı':'Public domain'}</p>`}
 function infoPerson(p){selected=null;person=p.x==null?null:p;shownPerson=p;
  openCard('person',async()=>{const d=p.detail,l=L,[f,all,pd]=await Promise.all([facts(p.n.en),bios(l),pDetail(p.n.en)]),bio=all[p.n.en],art=await articleFast(pd?.ar),line=bio||p.cur||d?'':await shortLine(l,p.n.en);if(cardKey!=='person'||shownPerson!==p||l!==L)return;
   const link=!p.cur&&L==='en'?srcA('https://en.wikipedia.org/wiki/'+encodeURIComponent(p.link),T[L].src):wiki(p.n[L]);
-  fill(p.n[L],`${T[L].cats[p.cat]} · ${life(p)}`,personStatus(p)+(bio?`<p class="bio">${esc(bio)}</p><p class="note src">${bioNote[L]}</p>`:'')+(d?`<ul>${d[L].map(x=>`<li>${x}</li>`).join('')}</ul><p class="note src">${T[L].checked}: ${d.src.map(([t,u])=>srcA(u,t)).join(' · ')}</p>`
+  fill(p.n[L],`${T[L].cats[p.cat]} · ${life(p)}`,personStatus(p)+portCredit(p)+(bio?`<p class="bio">${esc(bio)}</p><p class="note src">${bioNote[L]}</p>`:'')+(d?`<ul>${d[L].map(x=>`<li>${x}</li>`).join('')}</ul><p class="note src">${T[L].checked}: ${d.src.map(([t,u])=>srcA(u,t)).join(' · ')}</p>`
    :`${p.cur&&!bio?`<p>${esc(p.t[L])}</p>`:''}${line?`<p class="bio">${esc(line)}</p>`:''}${bio||line||p.cur||f.d||f.w||pdesc(p)?'':brief(p.n.en,`person, ${life(p)}, field: ${T.en.cats[p.cat]}`)}${factsHTML(bio||line||L==='tr'&&(p.cur||pdesc(p))?{...f,d:'',w:''}:f,year)}${!p.cur&&pdesc(p)&&!(line&&/Doğum yeri|Born in/.test(line))?`<p class="note">${esc(pdesc(p))}</p>`:''}${personMoreHTML(pd)}${artFold(art,!bio&&!d)}<p class="src">${link}</p>`),{ini:initials(p.n[L]),c:CAT_C[p.cat]||CAT_C.O});
   const w=whereP(p);setGo(w&&(()=>showSpot(w[0],w[1],8,person===p?'':p.n[L])),w&&w[2])})}
 function infoSite(t){selected=null;person=null;const key='site'+t.n.en;
