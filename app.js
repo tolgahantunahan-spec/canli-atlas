@@ -173,8 +173,8 @@ function addArchive(d){
  countries=[];countryNames();
  const have=new Map();CURATED.forEach(p=>{have.set(fold(p.n.en),p);have.set(fold(p.n.tr),p)});
  d.rows.forEach((r,rank)=>{let [name,b,to,cat,link,x,y,tr,,ap]=r;if(FIX[name]===null)return;if(FIX[name])[b,to]=FIX[name];const hit=have.get(fold(ALIAS[name]||name));
-  if(hit&&Math.abs(hit.b-b)<40){hit.alt=name;hit.score+=1-rank/24000;if(hit.x==null&&x!=null){hit.x=x;hit.y=y}return}
-  PEOPLE.push({b,d:to===0?null:to,ab:APPROX.has(name)||ap===1,n:{tr:tr||trPerson(name),en:name},cat,score:1-rank/12000,c:-1,...(x!=null?{x,y}:NOXY[name]?{x:NOXY[name][0],y:NOXY[name][1]}:{}),link:link||name.replace(/ /g,'_')})});
+  if(hit&&Math.abs(hit.b-b)<40){hit.alt=name;hit.score+=1-rank/30000;if(hit.x==null&&x!=null){hit.x=x;hit.y=y}return}
+  PEOPLE.push({b,d:to===0?null:to,ab:APPROX.has(name)||ap===1,n:{tr:tr||trPerson(name),en:name},cat,score:1-rank/20000,c:-1,...(x!=null?{x,y}:NOXY[name]?{x:NOXY[name][0],y:NOXY[name][1]}:{}),link:link||name.replace(/ /g,'_')})});
  applyVerified();index();born=[];refresh();
 }
 
