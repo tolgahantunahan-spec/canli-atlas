@@ -1146,7 +1146,7 @@ const refresh=()=>{if(yearTimer)return;yearTimer=setTimeout(()=>{yearTimer=0;loa
 function gateOK(y){try{return Auth.can('year',y)}catch(e){return true}}
 var _lockAt=0;
 function gateNote(y){stop();_lockAt=Date.now()+900;const tr=L==='tr',t=(()=>{try{return Auth.tier()}catch(e){return 'guest'}})(),fy=(window.ATLAS_CFG&&ATLAS_CFG.freeYears||[1453]).map(v=>fmt(v)).join(', ');
- openCard('lock',()=>fill(tr?'PRO’ya geç':'Go PRO',fmt(y),`<p>${tr?`Ücretsiz planda yalnızca <b>${fy}</b> yılı açıktır. <b>${fmt(y)}</b> ve diğer tüm dönemler PRO üyelerine açıktır.`:`The free plan opens only <b>${fy}</b>. <b>${fmt(y)}</b> and every other period is open to PRO members.`}</p>
+ openCard('lock',()=>fill(tr?'PRO’ya geç':'Go PRO','',`<p>${tr?`Ücretsiz planda yalnızca <b>${fy}</b> yılı açıktır. Daha fazlası için lütfen PRO’ya geçin.`:`The free plan opens only <b>${fy}</b>. Please upgrade to PRO for more.`}</p>
  <ul class="proList">${(tr?['Tüm tarihî yıllar ve dönemler','Tüm olaylar, devletler ve kişiler','Yeni eklenen içerik ve özellikler']:['Every historical year and period','All events, states and people','New content and features']).map(x=>`<li>${x}</li>`).join('')}</ul>
  <div class="chips"><button data-gate="1" class="proBuy">${tr?'PRO satın al':'Get PRO'}</button></div>
  <p class="note">${t==='guest'?(tr?'Satın almadan önce giriş yapman veya hesap oluşturman gerekir.':'You need to sign in or create an account before buying.'):(tr?'Ödeme altyapısı yakında açılacak; şimdilik PRO yönetici tarafından tanımlanıyor.':'Payments are opening soon; for now PRO is granted by the administrator.')}</p>`));}
