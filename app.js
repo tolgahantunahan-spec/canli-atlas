@@ -1338,6 +1338,10 @@ setTimeout(()=>{try{rulersData();polDetail('');yearsList()}catch(e){}},2500);
 {const c=$('card'),sync=()=>document.body.classList.toggle('cardOpen',!c.hidden);sync();new MutationObserver(sync).observe(c,{attributes:true,attributeFilter:['hidden']})}
 // cetvel/dock genişliği CSS ile değişince (kart açılıp kapanınca, döndürünce) tuval yeniden çizilir
 if(window.ResizeObserver){let last=0;new ResizeObserver(()=>{const w=$('dock').offsetWidth+'|'+$('dock').offsetHeight;if(w===last)return;last=w;requestAnimationFrame(()=>{dockSize();drawFine()})}).observe($('dock'))}
+
+// Masaüstünde sağ panel açık başlasın: 1453'te Osmanlı kartı
+if(innerWidth>=1000&&innerHeight>=600){let tries=0;const iv=setInterval(()=>{if(++tries>40||!$('card').hidden){clearInterval(iv);return}
+ if(snapYear===1453&&pol?.['Ottoman Empire']&&snap?.some(f=>f.n==='Ottoman Empire')){clearInterval(iv);if($('card').hidden)infoPolity('Ottoman Empire')}},500)}
 // Okul modu: MEB Türkiye Yüzyılı Maarif Modeli öğretim programlarındaki tarih öğrenme çıktılarıyla eşlenen konu turları.
 // Adım: [yıl, boylam, enlem, yakınlık, TR başlık, TR metin, EN başlık, EN metin]
 const SCHOOL=[];
