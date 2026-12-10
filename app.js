@@ -572,7 +572,7 @@ function openCard(key,fn){if(key!==cardKey)$('card').classList.remove('tall');ca
 const tidy=s=>s.replace(/yıl önce yılında/g,'yıl önce').replace(/\b([Ii])n (≈ [\d.,]+ years ago)/g,'$2');
 function faceBadge(p){const tick=n=>{const d=portImg(p),sp=$('cardTitle').querySelector('.tb.ini');if(!sp)return;if(!d){if(n<12)setTimeout(()=>tick(n+1),300);return}
  const c=document.createElement('canvas');c.width=c.height=72;c.className='face';const g=c.getContext('2d');g.translate(36,36);drawFace(g,d,36);sp.textContent='';sp.appendChild(c);sp.classList.add('hasFace')};tick(0)}
-function fill(title,sub,body,em){title=tidy(title);body=tidy(body).replace(/ ?→(?=\s*<)/g,' '+ico('arrow-right')).replace(/↗(?=\s*<)/g,ico('arrow-up-right'));$('cardTitle').textContent=title;queueMicrotask(()=>{try{upTitles()}catch(e){}});if(em)$('cardTitle').insertAdjacentHTML('afterbegin',em.ini!=null?`<span class="tb ini" style="--c:${em.c}" aria-hidden="true">${esc(em.ini)}</span>`:`<span class="tb" aria-hidden="true">${gsvg(em)}</span>`);if(em&&em.p)faceBadge(em.p);{const s_=sub||'';if(s_[0]==='<')$('cardSub').innerHTML=s_;else $('cardSub').textContent=s_}const top=$('card').scrollTop,box=$('cardBody');
+function fill(title,sub,body,em){if(cardKey!=='lock'&&Date.now()<_lockAt){cardKey='lock';return}title=tidy(title);body=tidy(body).replace(/ ?→(?=\s*<)/g,' '+ico('arrow-right')).replace(/↗(?=\s*<)/g,ico('arrow-up-right'));$('cardTitle').textContent=title;queueMicrotask(()=>{try{upTitles()}catch(e){}});if(em)$('cardTitle').insertAdjacentHTML('afterbegin',em.ini!=null?`<span class="tb ini" style="--c:${em.c}" aria-hidden="true">${esc(em.ini)}</span>`:`<span class="tb" aria-hidden="true">${gsvg(em)}</span>`);if(em&&em.p)faceBadge(em.p);{const s_=sub||'';if(s_[0]==='<')$('cardSub').innerHTML=s_;else $('cardSub').textContent=s_}const top=$('card').scrollTop,box=$('cardBody');
  const open=new Set([...box.querySelectorAll('details[open]')].map(d=>d.dataset.k));
  box.innerHTML=body;
  const src=[...box.querySelectorAll('.src')];
@@ -1137,9 +1137,12 @@ const refresh=()=>{if(yearTimer)return;yearTimer=setTimeout(()=>{yearTimer=0;loa
  if(document.activeElement!==$('yin')){$('yin').value=Math.abs(year);$('era2').value=year<0?'-1':'1';syncEra()}
  if(cardFn&&!['search','about','mark','feedback','acct'].includes(cardKey))cardFn()},200)};
 function gateOK(y){try{return Auth.can('year',y)}catch(e){return true}}
-function gateNote(y){stop();const tr=L==='tr',t=(()=>{try{return Auth.tier()}catch(e){return 'guest'}})(),fy=(window.ATLAS_CFG&&ATLAS_CFG.freeYears||[1453]).map(v=>fmt(v)).join(', ');
- if(cardKey==='lock'&&!$('card').hidden)return;
- openCard('lock',()=>fill(tr?'Bu yıl PRO ile açılır':'This year needs PRO',fmt(y),`<p>${tr?`Ücretsiz planda yalnızca <b>${fy}</b> yılı açıktır. PRO ile tüm tarihi yıllar, olaylar ve kişiler açılır.`:`The free plan opens only <b>${fy}</b>. PRO unlocks every year, event and person.`}</p><div class="chips"><button data-gate="1">${t==='guest'?(tr?'Giriş yap veya hesap oluştur':'Sign in or create an account'):(tr?'Hesabım':'My account')}</button></div><p class="note">${tr?'PRO üyelik satın alma yakında; şimdilik yönetici tarafından tanımlanır.':'PRO purchase is coming soon; for now it is granted by the administrator.'}</p>`));}
+var _lockAt=0;
+function gateNote(y){stop();_lockAt=Date.now()+900;const tr=L==='tr',t=(()=>{try{return Auth.tier()}catch(e){return 'guest'}})(),fy=(window.ATLAS_CFG&&ATLAS_CFG.freeYears||[1453]).map(v=>fmt(v)).join(', ');
+ openCard('lock',()=>fill(tr?'PRO’ya geç':'Go PRO',fmt(y),`<p>${tr?`Ücretsiz planda yalnızca <b>${fy}</b> yılı açıktır. <b>${fmt(y)}</b> ve diğer tüm dönemler PRO üyelerine açıktır.`:`The free plan opens only <b>${fy}</b>. <b>${fmt(y)}</b> and every other period is open to PRO members.`}</p>
+ <ul class="proList">${(tr?['Tüm tarihî yıllar ve dönemler','Tüm olaylar, devletler ve kişiler','Yeni eklenen içerik ve özellikler']:['Every historical year and period','All events, states and people','New content and features']).map(x=>`<li>${x}</li>`).join('')}</ul>
+ <div class="chips"><button data-gate="1" class="proBuy">${tr?'PRO satın al':'Get PRO'}</button></div>
+ <p class="note">${t==='guest'?(tr?'Satın almadan önce giriş yapman veya hesap oluşturman gerekir.':'You need to sign in or create an account before buying.'):(tr?'Ödeme altyapısı yakında açılacak; şimdilik PRO yönetici tarafından tanımlanıyor.':'Payments are opening soon; for now PRO is granted by the administrator.')}</p>`));}
 function set(y,fromSlider){
  y=Math.round(Math.max(-300000,Math.min(NOW,y)))||1;if(!gateOK(y)){gateNote(y);if(fromSlider)pos=interp(year,0,1);dirty=true;return}const changed=y!==year;year=y;
  updWpop(y);const era=ERAS.filter(e=>e.a<=y).pop();$('year').textContent=fmt(y);$('pickBtn').innerHTML=`${yr(y)} ${ico('caret-down')}`;$('era').textContent=era.n[L];
