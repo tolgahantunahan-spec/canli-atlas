@@ -800,8 +800,8 @@ let araP=null,ARA=null;
 const araLoad=()=>araP??=getJSON('w/ara.json').then(a=>{ARA=a;if(cardKey==='search')results();return a}).catch(()=>{araP=null;return[]});
 var evLocked=0;
 function freeSpan(){try{if(!(window.ATLAS_CFG&&ATLAS_CFG.gating))return null;const ys=ATLAS_CFG.freeYears||[1453];if(Auth.can('year',ys[0]+1)&&Auth.can('year',-3000))return null;return (a,b)=>ys.some(y=>y>=a&&y<=(b==null?a:b))}catch(e){return null}}
-function evResults(q){if(!ARA){araLoad();return''}const out=[];const fr=freeSpan();evLocked=0;
- for(let i=0;i<ARA.length&&out.length<12;i++){const r=ARA[i];if(((r.f??={})[L]??=fold(r[1]+' '+r[2])).includes(q)){if(fr&&!fr(r[0],r[0])){evLocked++;continue}out.push(i)}}
+function evResults(q,lim){if(!ARA){araLoad();return''}const out=[];const fr=freeSpan();evLocked=0;lim=lim||12;
+ for(let i=0;i<ARA.length&&out.length<lim;i++){const r=ARA[i];if(((r.f??={})[L]??=fold(r[1]+' '+r[2])).includes(q)){if(fr&&!fr(r[0],r[0])){evLocked++;continue}out.push(i)}}
  return out.map(i=>{const r=ARA[i],nm=L==='tr'&&r[2]?r[2]:r[1];return `<li class="row2">${lead(0,0,r[3]==='wo'?'Cityscape':eventEmoji(r[3],r[1]))}<div><button class="link" data-evq="${i}">${esc(nm)}</button><span class="note">${fmt(r[0])} · ${T[L].cat[r[3]]}</span></div></li>`}).join('')}
 async function openEvq(i){const r=ARA?.[i];if(!r)return;stop();set(r[0]);
  const {rec}=await yearData(r[0]).catch(()=>({rec:null}));const at=rec?rec[1].findIndex(v=>v.w?v[3]===r[1]||v[3].startsWith(r[1]+' ')||(r[4]&&v[4]===r[4]):r[4]&&v.art===r[4]):-1;
@@ -990,24 +990,32 @@ function histHTML(){const t=T[L];
   if(type==='pol')return pol?.[key]?polRow(key):'';
   return `<li class="row2"><span class="ico">${ico('magnifying-glass')}</span><div><button class="link" data-hq="${esc(key)}">${esc(key)}</button></div></li>`}).join('');
  return rows?`<div class="histHead"><b>${t.recentQ}</b><button data-hclear>${t.clearHist}</button></div><ul>${rows}</ul>`:''}
+let qf='all';
+const QFL={tr:{all:'Hepsi',p:'Kişi',pol:'Devlet',s:'Yapı',e:'Olay'},en:{all:'All',p:'People',pol:'States',s:'Sites',e:'Events'}};
+const siteRow=i=>{const t=SITE[i];return `<li class="row2">${lead(0,0,siteEmoji(t))}<div><button class="link" data-sitq="${i}">${esc(t.n[L])}</button><span class="note">${L==='tr'?'Yapı ve yerler':'Sites'} · ${fmt(t.a)}${t.b>=NOW?'':' – '+fmt(t.b)}</span></div></li>`};
 function results(){const q=fold(query.trim()),t=T[L];
  if(!q){$('res').innerHTML=histHTML();return}
+ const wp=qf==='all'||qf==='p',wd=qf==='all'||qf==='pol',ws=qf==='all'||qf==='s',we=qf==='all'||qf==='e',one=qf!=='all';
  let lockedN=0;const fr=freeSpan();
- let pols=pol?Object.keys(pol).filter(n=>fold(n+' '+trName(n)).includes(q)):[];
+ let pols=wd&&pol?Object.keys(pol).filter(n=>fold(n+' '+trName(n)).includes(q)):[];
  if(fr){pols=pols.filter(n=>{const m=DATES[n]?[DATES[n][0],DATES[n][1]]:pol[n]?[pol[n][0],pol[n][1]>=2024?NOW:pol[n][1]]:null;if(!m||fr(m[0],m[1]))return true;lockedN++;return false})}
- pols=pols.filter(n=>!(extraByName[n]&&pols.includes(extraByName[n][9]))).sort((a,b)=>pol[b][5]-pol[a][5]).slice(0,10);
- let ppl=PEOPLE.filter(p=>((p.f??={})[L]??=fold(p.n.tr+' '+p.n.en)).includes(q));
- if(fr)ppl=ppl.filter(p=>{if(fr(p.b,p.d==null?p.b:p.d))return true;lockedN++;return false});ppl=ppl.slice(0,20);
- const evs=q.length>2?evResults(q):'';
+ pols=pols.filter(n=>!(extraByName[n]&&pols.includes(extraByName[n][9]))).sort((a,b)=>pol[b][5]-pol[a][5]).slice(0,one?40:10);
+ let ppl=wp?PEOPLE.filter(p=>((p.f??={})[L]??=fold(p.n.tr+' '+p.n.en)).includes(q)):[];
+ if(fr)ppl=ppl.filter(p=>{if(fr(p.b,p.d==null?p.b:p.d))return true;lockedN++;return false});ppl=ppl.slice(0,one?60:20);
+ let sts=ws?SITE.map((x,i)=>i).filter(i=>{const x=SITE[i];return x.k!=='x'&&fold(x.n.tr+' '+x.n.en).includes(q)}):[];
+ if(fr)sts=sts.filter(i=>{const x=SITE[i];if(fr(x.a,x.b))return true;lockedN++;return false});sts=sts.slice(0,one?40:10);
+ const evs=we&&q.length>2?evResults(q,one?40:12):'';if(!we)evLocked=0;
  const lockRow=fr&&(lockedN||evLocked)?`<li class="proRow"><b>PRO</b> ${L==='tr'?'Diğer dönemlerdeki sonuçlar yalnızca PRO üyelere açık.':'Results from other periods are for PRO members.'} <button class="inl" data-gate="1">${L==='tr'?'PRO’ya geç':'Go PRO'}</button></li>`:'';
- $('res').innerHTML=`<ul>${lockRow}${pols.map(polRow).join('')}${evs}${ppl.map(p=>`<li class="row2">${lead(0,0,personEmoji(p))}<div><button class="link" data-p="${p.i}">${esc(p.n[L])}</button><span class="note">${t.cats[p.cat]} · ${life(p)}</span></div>${goP(p)}</li>`).join('')||(pols.length||evs||lockRow?'':`<li>${t.empty}<br><button class="inl" data-fb="ev">${FB[L].notFound}</button></li>`)}</ul>`}
-function searchCard(){selected=null;person=null;query='';openCard('search',()=>{fill(T[L].find,'',`<input id="q" type="search" placeholder="${T[L].search}"><div id="res"></div>`);$('q').value=query;$('q').oninput=e=>{query=e.target.value;results()};$('q').onkeydown=e=>{if(e.key==='Enter'&&query.trim().length>1){remember('q',query.trim());e.target.blur()}};results()});$('q').focus()}
+ const pr=ppl.map(p=>`<li class="row2">${lead(0,0,personEmoji(p))}<div><button class="link" data-p="${p.i}">${esc(p.n[L])}</button><span class="note">${t.cats[p.cat]} · ${life(p)}</span></div>${goP(p)}</li>`).join('');
+ $('res').innerHTML=`<ul>${lockRow}${pols.map(polRow).join('')}${sts.map(siteRow).join('')}${evs}${pr||(pols.length||sts.length||evs||lockRow?'':`<li>${t.empty}<br><button class="inl" data-fb="ev">${FB[L].notFound}</button></li>`)}</ul>`}
+function searchCard(){selected=null;person=null;query='';openCard('search',()=>{fill(T[L].find,'',`<input id="q" type="search" placeholder="${T[L].search}"><div class="qf">${Object.entries(QFL[L]).map(([k,v])=>`<button data-qf="${k}" class="${k===qf?'on':''}">${v}</button>`).join('')}</div><div id="res"></div>`);$('q').value=query;document.querySelectorAll('.qf button').forEach(b=>b.onclick=()=>{qf=b.dataset.qf;document.querySelectorAll('.qf button').forEach(x=>x.classList.toggle('on',x===b));results();$('q').focus()});$('q').oninput=e=>{query=e.target.value;results()};$('q').onkeydown=e=>{if(e.key==='Enter'&&query.trim().length>1){remember('q',query.trim());e.target.blur()}};results()});$('q').focus()}
 // bu dinleyici genel tıklama işleyicisinden önce çalışır
 $('cardBody').addEventListener('click',e=>{const b=cardKey==='search'&&e.target.closest('#res button');if(!b)return;const d=b.dataset;
  if(d.hclear!=null){save('hist','[]');results()}
  else if(d.hq!=null){query=$('q').value=d.hq;remember('q',d.hq);results()}
  else if(d.p!=null){const p=PEOPLE[d.p];remember('p',p.n.en,p.b)}
  else if(d.pol!=null)remember('pol',d.pol)
+ else if(d.sitq!=null){const t=SITE[+d.sitq];stop();if(year<t.a||year>t.b)set(t.a);focusOn(t.x,t.y,Math.max(view.k,12));infoSite(t)}
  else if(d.go==='p'){const p=PEOPLE[d.id];remember('p',p.n.en,p.b)}
  else if(d.go==='pol')remember('pol',d.id)});
 const ABOUT={
