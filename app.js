@@ -1408,6 +1408,8 @@ function updWpop(y){const el=$('wpop');if(!el)return;const show=D=>{const p=atYe
   el.hidden=false;el.innerHTML=`<span class="wl">${ZT[L].pop}</span> <b>${p.est?'≈ ':''}${p.v>=1e9?(p.v/1e9).toLocaleString(L,{minimumFractionDigits:2,maximumFractionDigits:2})+' '+ZT[L].bil:big(p.v)}</b>${y>2023?` <i>${L==='tr'?'UN projeksiyonu':'UN projection'}</i>`:''}`;
   el.title=ZT[L].popSrc(D.popSrc).replace(/<[^>]*>/g,'')};
  if(_wD)show(_wD);else dunya().then(D=>{if(D){_wD=D;show(D)}})}
+
+;(()=>{const t=document.getElementById('tools');if(!t)return;t.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');setTimeout(()=>b.classList.remove('pop'),480)})})();
 // Okul modu: MEB Türkiye Yüzyılı Maarif Modeli öğretim programlarındaki tarih öğrenme çıktılarıyla eşlenen konu turları.
 // Adım: [yıl, boylam, enlem, yakınlık, TR başlık, TR metin, EN başlık, EN metin]
 const SCHOOL=[];
