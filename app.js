@@ -756,6 +756,19 @@ const dunya=()=>dunyaP??=getJSON('w/dunya.json').catch(()=>{dunyaP=null;return n
 function atYear(arr,y,geo){if(!arr?.length)return null;if(y<arr[0][0]-5||y>arr[arr.length-1][0]+5)return null;
  let i=arr.findIndex(p=>p[0]>=y);if(i<0)return{v:arr[arr.length-1][1],y:arr[arr.length-1][0]};if(arr[i][0]===y||i===0)return{v:arr[i][1],y:arr[i][0]};
  const [y0,a]=arr[i-1],[y1,b]=arr[i],t=(y-y0)/(y1-y0);return{v:geo&&a>0&&b>0?a*Math.pow(b/a,t):a+(b-a)*t,y,est:1}}
+function yearSummary(y,rec,woRows,D){const z=ZT[L],t=T[L];const rows=[];
+ if(rec){const seen=new Set(),it=[];rec[1].forEach((v,i)=>{if(!MK.includes(v[0])||!v.art||seen.has(v.art))return;seen.add(v.art);it.push({v,i,s:evScore(v)})});
+  it.sort((a,b)=>b.s-a.s||a.i-b.i);
+  for(const {v,i} of it.slice(0,6)){const kk=v[0]==='c'&&/conquest|battle|siege|\bwar\b|invasion/i.test(v[3]||'')?'w':v[0];rows.push(`<li class="ys"><i style="--c:${TAB_C[kk]}"></i><div><button class="link" data-art="${esc(v.art)}" data-ay="${y}" data-ax="${i}">${esc(evTitle(v))}</button><span class="ysd">${v[1]?dm(v[1],v[2])+' · ':''}${t.cat[kk]}</span></div></li>`)}}
+ for(const {v} of woRows.filter(o=>String(o.v[8]||'').includes('s')).slice(0,3)){const nm=(L==='tr'&&v[7])||v[3];rows.push(`<li class="ys"><i style="--c:${TAB_C.wo}"></i><div><b>${esc(nm)}</b> <span class="ysd">${L==='tr'?'kuruldu':'founded'}</span></div></li>`)}
+ for(const {v} of woRows.filter(o=>!String(o.v[8]||'').includes('s')).slice(0,2)){const nm=(L==='tr'&&v[7])||v[3];rows.push(`<li class="ys"><i style="--c:${TAB_C.c}"></i><div><b>${esc(nm)}</b> <span class="ysd">${L==='tr'?'buluş / keşif':'invention / discovery'}</span></div></li>`)}
+ const top=(arr,n)=>arr.sort((a,b)=>(b.score||0)-(a.score||0)).slice(0,n);
+ const bn=top(PEOPLE.filter(p=>!p.nb&&p.b===y),3),dd=top(PEOPLE.filter(p=>p.d===y),3);
+ const pl=(lab,arr)=>arr.length?`<li class="ys"><i style="--c:${TAB_C[lab==='d'?'d':'x']}"></i><div><span class="ysd">${t.cat[lab]}:</span> ${arr.map(p=>`<button class="link" data-p="${p.i}">${esc(p.n[L])}</button>`).join(', ')}</div></li>`:'';
+ rows.push(pl('d',bn),pl('x',dd));
+ 
+ const body=rows.filter(Boolean).join('');
+ return body?`<section class="yWorld"><h3>${z.trw(fmt(y))}</h3><ul class="ysl">${body}</ul></section>`:''}
 function worldHTML(y,rec,rows,D){const z=ZT[L],t=T[L];let h='';
  const p=atYear(D?.pop,y,1),le=atYear(D?.le,y,0);
  if(p||le)h+=(le?`<dl class="facts">${le?`<div><dt>${z.le}</dt><dd>${le.est?'≈ ':''}${z.leU(le.v.toLocaleString(L,{maximumFractionDigits:1}))}${le.y!==y?` (${yr(le.y)})`:''}</dd></div>`:''}</dl>`:'')+`<p class="note src">${z.popSrc(esc([D.popSrc,D.leSrc].filter(Boolean).join('; ')))}</p>`;
@@ -841,7 +854,7 @@ async function yearCard(){
  const near=rec?[]:[[...list].reverse().find(v=>v<y),list.find(v=>v>y)].filter(v=>v!=null);
  fill(`${fmt(y)} ${t.inYear}`,ERAS.filter(e=>e.a<=y).pop()?.n[L]||'',
   `${rec?'':`<p class="note">${failed?t.yFail:t.noRec}</p><p class="chips">${near.map(v=>`<button data-quick="${v}">${t.nearest}: ${yr(v)}</button>`).join('')}</p>`}
-  ${sec.wo?`<div class="yWorld">${worldHTML(y,rec,woRows,D)}</div>`:''}
+  ${yearSummary(y,rec,woRows,D)}
   <div class="tabs" role="tablist">${keys.map(k=>`<button class="tab" role="tab" data-tab="${k}" aria-pressed="${k===cur}" aria-selected="${k===cur}" style="--c:${TAB_C[k]}">${gsvg(TAB_EM[k])}${t.cat[k]}${k==='wo'?'':`<span class="n">${k==='al'?num(alive.length):sec[k].length}</span>`}</button>`).join('')}</div>
   ${cur==='al'?`<p class="note">${t.alNote(num(alive.length),num(alive.filter(p=>y-p.b<15).length),fmt(y))}</p><input id="alq" type="search" placeholder="${t.alFind}" value="${esc(al.q)}"><div id="alBox">${aliveList()}</div><p class="note src">${ZT[L].srcAlive}</p>`:`<ul>${cur?sec[cur].join(''):`<li>${t.none}</li>`}</ul>${secX[cur]?.length?`<details class="evx"><summary>${L==='tr'?'Konumu belirsiz':'Location unknown'} (${secX[cur].length})</summary><ul>${secX[cur].join('')}</ul></details>`:''}${rec?noteSrc(rec):''}`}`)
  const on=$('cardBody').querySelector('.tab[aria-pressed=true]');if(on){const b=on.parentNode;b.scrollLeft=Math.max(0,on.offsetLeft-b.clientWidth/2+on.offsetWidth/2)}
