@@ -371,7 +371,7 @@ function drawFront(c){
  if(!land)return;
  if(person)reservePicked();
  drawMarks(c);
- if(!off.has('h')){const put=[];for(const p of born){if(isPicked(p))continue;let x=X(p.x),y=Y(p.y);if(x<0||x>W||y<0||y>H)continue;
+ if(!off.has('k')){const put=[];for(const p of born){if(isPicked(p))continue;let x=X(p.x),y=Y(p.y);if(x<0||x>W||y<0||y>H)continue;
   if(hits.some(h=>Math.hypot(h.x-x,h.y-y)<26))y+=30;if(hits.some(h=>Math.hypot(h.x-x,h.y-y)<22))continue;
   put.push([p,x,y])}
   for(const [p,x,y] of put){AT=[x,y];if(portrait(c,p,x,y))hits.push({x,y,r:20,p});AT=null}}
@@ -1204,7 +1204,7 @@ function lang(l){L=l;try{localStorage.setItem('lang',l)}catch(e){}
  $('cta').innerHTML=t.cta.replace(' →','')+' '+ico('arrow-right');$('goBtn').innerHTML=ico('arrow-right');$('goBtn').setAttribute('aria-label',t.go2);$('goBtn').title=t.go2;$('pickX').textContent=t.close;$('pickOk').textContent=t.ok;$('pickTitle').textContent=t.pick;
  for(const [id,label] of [['filter',t.filters],['pickBtn',t.pick],['fine',t.ruler]]){$(id).setAttribute('aria-label',label);$(id).title=label}
  $('era2').innerHTML=`<option value="1">${t.ce}</option><option value="-1">${t.bce}</option>`;for(const b of document.querySelectorAll('.era button'))b.textContent=b.dataset.era==='1'?t.ce:t.bce;syncEra();
- $('legend').innerHTML=['w','a','p','e','c','o','h','s'].map(k=>`<button data-layer="${k}" aria-pressed="${!off.has(k)}"><i style="${k==='s'?'border-color:var(--mute);color:var(--mute)':`border-color:${MARK[k][0]};background:${MARK[k][0]};color:#fff`}"><svg viewBox="0 0 256 256" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="${GLY[EMO2PH[MARK[k][1]]]}"/></svg></i>${k==='h'?t.cat.d:k==='s'?t.sites:t.cat[k]}</button>`).join('');
+ $('legend').innerHTML=['w','a','p','e','c','o','k','s'].map(k=>`<button data-layer="${k}" aria-pressed="${!off.has(k)}"><i><svg viewBox="0 0 256 256" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="${k==='k'?GLY.user:GLY[EMO2PH[MARK[k][1]]]}"/></svg></i>${k==='k'?t.people:k==='s'?t.sites:t.cat[k]}</button>`).join('');
  set(year);panel();dirty=true;cardFn?.();dockSize();try{acctBtn()}catch(e){}}
 $('lang').onclick=()=>lang(L==='tr'?'en':'tr');
 const dockSize=()=>document.documentElement.style.setProperty('--dock',$('dock').offsetHeight+'px');
@@ -1379,7 +1379,7 @@ function lifeDot(c,p,x,y,R){const im=portImg(p),ini=initials(p.n.en);
   g.beginPath();g.arc(0,0,R,0,7);g.fillStyle=C.panel;g.fill();
   if(im)drawFace(g,im,R-1.5);else{g.fillStyle=C.fg;g.font=`700 ${Math.max(7,Math.round(R*.85))}px Inter,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(ini,0,.5)}
   g.beginPath();g.arc(0,0,R-.75,0,7);g.lineWidth=R>9?2.4:1.6;g.strokeStyle=C.accent;g.stroke()}),x,y)}
-function drawLifePeople(c){
+function drawLifePeople(c){if(off.has('k'))return;
  const R=view.k<2?6:view.k<4?8:view.k<7?11:15,D=R*1.75,placed=[];
  for(const p of lifeList()){if(!aliveAt(p,year))continue;const x=X(p.x),y=Y(p.y);if(x<-30||x>W+30||y<-30||y>H+30)continue;
   let host=null;for(const q of placed)if(Math.abs(q.x-x)<D&&Math.abs(q.y-y)<D&&Math.hypot(q.x-x,q.y-y)<D){host=q;break}
