@@ -297,10 +297,12 @@ pre.lic{white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.45 var(--body);c
 #tools{right:calc(var(--pw) + 10px)}
 body.cardOpen #tools{opacity:1;pointer-events:auto;transform:none}
 #dock{left:0;right:var(--pw);bottom:30px;max-width:none;margin:0;border-radius:0;border-width:1px 0 0;box-shadow:none}
-#badge{left:0;right:0;bottom:0;max-width:none;height:30px;line-height:30px;padding:0 20px;border-radius:0;background:#14343A;color:#DCE6E8;font-size:11.5px;opacity:1;box-sizing:border-box}
+#wpop{bottom:calc(var(--dock,160px) + 40px)!important}#badge{left:0;right:0;bottom:0;max-width:none;height:30px;line-height:30px;padding:0 20px;border-radius:0;background:#14343A;color:#DCE6E8;font-size:11.5px;opacity:1;box-sizing:border-box}
 #head{border-radius:12px}
 }
 .tb.ini.hasFace{background:none;padding:0}.tb.ini canvas.face{width:100%;height:100%;border-radius:50%;display:block}
+#wpop{position:fixed;left:max(10px,env(safe-area-inset-left,0px));bottom:calc((var(--dock,160px) + var(--dockB)) + 14px);z-index:5;font-size:12px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 10px;box-shadow:0 1px 4px rgba(0,0,0,.12);pointer-events:auto}#wpop .wl{color:var(--mute)}#wpop i{color:var(--mute);font-style:normal;font-size:11px}#cardSub .sl{display:block}#cardSub .sl b{font-weight:600;color:var(--fg)}
+#cardSub .sl button.inl{font:inherit!important;font-size:inherit!important;font-weight:600;display:inline-flex!important;flex-direction:row!important;align-items:center;gap:3px;width:auto!important;height:auto!important;min-height:0!important;padding:0!important;margin:0!important;background:none!important;border:0!important;color:var(--accent);cursor:pointer;vertical-align:baseline;line-height:1.45}#cardSub .sl button.inl svg{width:12px;height:12px;vertical-align:-1px}#cardSub .sl{line-height:1.45}
 </style>
 <div id="boot" role="status"><svg class="globe" viewBox="0 0 200 200" aria-hidden="true"><circle class="orb" cx="100" cy="100" r="92"/><g class="spin"><circle class="sph" cx="100" cy="100" r="70"/>
 <ellipse class="mer" cx="100" cy="100" rx="70" ry="70"><animate attributeName="rx" values="70;0;70" dur="6s" repeatCount="indefinite"/></ellipse>
@@ -313,7 +315,7 @@ body.cardOpen #tools{opacity:1;pointer-events:auto;transform:none}
 <div id="ping" hidden aria-hidden="true"><i></i><b></b><span></span></div>
 <button id="head" class="glass"><span id="year" aria-live="polite">…</span><span id="era"></span><span class="cta" id="cta"></span></button>
 <div id="tools"><button id="find"></button><button id="lang"></button><button id="zin"></button><button id="zout"></button><button id="zhome"></button><button id="school"></button><button id="acct" aria-haspopup="dialog"></button><button id="about"></button><button id="theme"></button></div>
-<div id="badge">…</div>
+<div id="badge">…</div><div id="wpop" hidden></div>
 <div id="dock" class="glass">
  <div id="legend"></div>
  <canvas id="fine" tabindex="0" role="slider"></canvas>

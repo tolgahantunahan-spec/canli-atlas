@@ -551,7 +551,7 @@ function openCard(key,fn){if(key!==cardKey)$('card').classList.remove('tall');ca
 const tidy=s=>s.replace(/yıl önce yılında/g,'yıl önce').replace(/\b([Ii])n (≈ [\d.,]+ years ago)/g,'$2');
 function faceBadge(p){const tick=n=>{const d=portImg(p),sp=$('cardTitle').querySelector('.tb.ini');if(!sp)return;if(!d){if(n<12)setTimeout(()=>tick(n+1),300);return}
  const c=document.createElement('canvas');c.width=c.height=72;c.className='face';const g=c.getContext('2d');g.translate(36,36);drawFace(g,d,36);sp.textContent='';sp.appendChild(c);sp.classList.add('hasFace')};tick(0)}
-function fill(title,sub,body,em){title=tidy(title);body=tidy(body).replace(/ ?→(?=\s*<)/g,' '+ico('arrow-right')).replace(/↗(?=\s*<)/g,ico('arrow-up-right'));$('cardTitle').textContent=title;queueMicrotask(()=>{try{upTitles()}catch(e){}});if(em)$('cardTitle').insertAdjacentHTML('afterbegin',em.ini!=null?`<span class="tb ini" style="--c:${em.c}" aria-hidden="true">${esc(em.ini)}</span>`:`<span class="tb" aria-hidden="true">${gsvg(em)}</span>`);if(em&&em.p)faceBadge(em.p);$('cardSub').textContent=sub||'';const top=$('card').scrollTop,box=$('cardBody');
+function fill(title,sub,body,em){title=tidy(title);body=tidy(body).replace(/ ?→(?=\s*<)/g,' '+ico('arrow-right')).replace(/↗(?=\s*<)/g,ico('arrow-up-right'));$('cardTitle').textContent=title;queueMicrotask(()=>{try{upTitles()}catch(e){}});if(em)$('cardTitle').insertAdjacentHTML('afterbegin',em.ini!=null?`<span class="tb ini" style="--c:${em.c}" aria-hidden="true">${esc(em.ini)}</span>`:`<span class="tb" aria-hidden="true">${gsvg(em)}</span>`);if(em&&em.p)faceBadge(em.p);{const s_=sub||'';if(s_[0]==='<')$('cardSub').innerHTML=s_;else $('cardSub').textContent=s_}const top=$('card').scrollTop,box=$('cardBody');
  const open=new Set([...box.querySelectorAll('details[open]')].map(d=>d.dataset.k));
  box.innerHTML=body;
  const src=[...box.querySelectorAll('.src')];
@@ -736,7 +736,7 @@ function atYear(arr,y,geo){if(!arr?.length)return null;if(y<arr[0][0]-5||y>arr[a
  const [y0,a]=arr[i-1],[y1,b]=arr[i],t=(y-y0)/(y1-y0);return{v:geo&&a>0&&b>0?a*Math.pow(b/a,t):a+(b-a)*t,y,est:1}}
 function worldHTML(y,rec,rows,D){const z=ZT[L],t=T[L];let h='';
  const p=atYear(D?.pop,y,1),le=atYear(D?.le,y,0);
- if(p||le)h+=`<dl class="facts">${p?`<div><dt>${z.pop}</dt><dd>${p.est?'≈ ':''}${big(p.v)}${p.y!==y?` (${yr(p.y)})`:''}</dd></div>`:''}${le?`<div><dt>${z.le}</dt><dd>${le.est?'≈ ':''}${z.leU(le.v.toLocaleString(L,{maximumFractionDigits:1}))}${le.y!==y?` (${yr(le.y)})`:''}</dd></div>`:''}</dl><p class="note src">${z.popSrc(esc([D.popSrc,D.leSrc].filter(Boolean).join('; ')))}</p>`;
+ if(le)h+=`<dl class="facts">${le?`<div><dt>${z.le}</dt><dd>${le.est?'≈ ':''}${z.leU(le.v.toLocaleString(L,{maximumFractionDigits:1}))}${le.y!==y?` (${yr(le.y)})`:''}</dd></div>`:''}</dl><p class="note src">${z.popSrc(esc([D.popSrc,D.leSrc].filter(Boolean).join('; ')))}</p>`;
  const disc=rows.filter(o=>!String(o.v[8]||'').includes('s')),city=rows.filter(o=>String(o.v[8]||'').includes('s'));
  if(disc.length)h+=`<h3>${z.disc}</h3><ul>${disc.map(o=>noteHTML(y,rec,o.i)).join('')}</ul>`;
  if(city.length)h+=`<h3>${z.found}</h3><ul>${city.map(o=>noteHTML(y,rec,o.i)).join('')}</ul>`;
@@ -768,7 +768,12 @@ function polRows(o,y){if(!o)return'';const z=ZT[L],r=(k,v)=>v?`<div><dt>${k}</dt
  const names=list=>pickAt(list,y).map(v=>esc(labOf(v))).join(', ');
  const cap=pickAt(o.c,y).map(v=>v[4]!=null?`<button class="inl" data-go="xy" data-id="${v[4]},${v[5]},0">${esc(labOf(v))}${ico('map-pin')}</button>`:esc(labOf(v))).join('');
  let pop='';if(o.n?.length){const n=o.n.reduce((a,b)=>Math.abs(b[0]-y)<Math.abs(a[0]-y)?b:a);if(Math.abs(n[0]-y)<=30)pop=`${big(n[1])} (${yr(n[0])})`}
- return r(z.cap,cap)+r(z.gov,names(o.g))+r(z.rel,names(o.r))+r(z.cur,names(o.m))+r(z.lang,names(o.l))+r(z.popN,pop)}
+ return r(z.popN,pop)}
+function polSub(sub,o,y){if(!o)return sub;const z=ZT[L],names=list=>pickAt(list,y).map(v=>esc(labOf(v))).join(', ');
+ const cap=pickAt(o.c,y).map(v=>v[4]!=null?`<button class="inl" data-go="xy" data-id="${v[4]},${v[5]},0">${esc(labOf(v))}${ico('map-pin')}</button>`:esc(labOf(v))).join('');
+ const ln=(k,v)=>v?`<span class="sl"><b>${k}:</b> ${v}</span>`:'';
+ const f=ln(z.cap,cap)+ln(z.lang,names(o.l))+ln(z.gov,names(o.g))+ln(z.cur,names(o.m))+ln(z.rel,names(o.r));
+ return f?`${sub?`<span class="sl">${esc(sub)}</span>`:''}${f}`:sub}
 // olay araması (w/ara.json: [yıl, İngilizce ad, Türkçe ad, tür, Vikipedi başlığı])
 let araP=null,ARA=null;
 const araLoad=()=>araP??=getJSON('w/ara.json').then(a=>{ARA=a;if(cardKey==='search')results();return a}).catch(()=>{araP=null;return[]});
@@ -937,7 +942,7 @@ async function placeCard(){
  if(ptabFor!==name){ptabFor=name;ptab='ov'}
  const cur=panes.find(p=>p[0]===ptab)||panes[0];
  const tabsHTML=panes.length>1?`<div class="ptabs" role="tablist">${panes.map(p=>`<button class="ptab" role="tab" data-ptab="${p[0]}" aria-selected="${p[0]===cur[0]}">${p[1]}</button>`).join('')}</div>`:'';
- fill(st?st.n[L]:pname(name),(g?`${t.area}: ${kmText(g.km)}`:rng?'':st?`${yr(st.from)} – ${st.to?yr(st.to):t.ongoing}`:spanOf(name,meta)),
+ fill(st?st.n[L]:pname(name),polSub((g?`${t.area}: ${kmText(g.km)}`:rng?'':st?`${yr(st.from)} – ${st.to?yr(st.to):t.ongoing}`:spanOf(name,meta)),pd,y),
   `${tabsHTML}${cur?cur[2]:''}<p class="src">${L==='en'&&w?srcA('https://en.wikipedia.org/wiki/'+encodeURIComponent(w.replace(/ /g,'_')),t.src):wiki(pname(name))}</p>`);setGo(()=>showPolity(name))}
 
 let ptab='ov',ptabFor='';
@@ -1108,7 +1113,7 @@ const refresh=()=>{if(yearTimer)return;yearTimer=setTimeout(()=>{yearTimer=0;loa
  if(cardFn&&!['search','about','mark','feedback','acct'].includes(cardKey))cardFn()},200)};
 function set(y,fromSlider){
  y=Math.round(Math.max(-300000,Math.min(NOW,y)))||1;const changed=y!==year;year=y;
- const era=ERAS.filter(e=>e.a<=y).pop();$('year').textContent=fmt(y);$('pickBtn').innerHTML=`${yr(y)} ${ico('caret-down')}`;$('era').textContent=era.n[L];
+ updWpop(y);const era=ERAS.filter(e=>e.a<=y).pop();$('year').textContent=fmt(y);$('pickBtn').innerHTML=`${yr(y)} ${ico('caret-down')}`;$('era').textContent=era.n[L];
  if(!fromSlider)pos=interp(y,0,1);
  if(changed){if(!playing){marks={y:null,list:[]};born=[]}if(cardKey==='mark')showYear()}
  dirty=true;needSnap();drawFine();refresh()}
@@ -1360,6 +1365,13 @@ function drawLifePeople(c){
   vis.push([p,bx+Math.cos(ang)*rad,by+Math.sin(ang)*rad])}
  for(let i=vis.length-1;i>=0;i--){const [p,x,y]=vis[i];if(isPicked(p))continue;lifeDot(c,p,x,y,R);hits.push({x,y,r:R+3,p})}
  if(view.k>=3)for(const [p,x,y] of vis){if(isPicked(p))continue;label(c,p.n[L],x,y+R+9,C.fg,C.panel,'600 11px Inter,sans-serif')}}
+
+// atlasın sol altında anlık dünya nüfusu (cetvelle birlikte değişir; kaynak: w/dunya.json)
+var _wD=null;
+function updWpop(y){const el=$('wpop');if(!el)return;const show=D=>{const p=atYear(D?.pop,y,1);if(!p){el.hidden=true;return}
+  el.hidden=false;el.innerHTML=`<span class="wl">${ZT[L].pop}</span> <b>${p.est?'≈ ':''}${p.v>=1e9?(p.v/1e9).toLocaleString(L,{minimumFractionDigits:2,maximumFractionDigits:2})+' '+ZT[L].bil:big(p.v)}</b>${y>2023?` <i>${L==='tr'?'UN projeksiyonu':'UN projection'}</i>`:''}`;
+  el.title=ZT[L].popSrc(D.popSrc).replace(/<[^>]*>/g,'')};
+ if(_wD)show(_wD);else dunya().then(D=>{if(D){_wD=D;show(D)}})}
 // Okul modu: MEB Türkiye Yüzyılı Maarif Modeli öğretim programlarındaki tarih öğrenme çıktılarıyla eşlenen konu turları.
 // Adım: [yıl, boylam, enlem, yakınlık, TR başlık, TR metin, EN başlık, EN metin]
 const SCHOOL=[];
