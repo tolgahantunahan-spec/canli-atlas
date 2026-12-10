@@ -1598,6 +1598,7 @@ const Auth=(()=>{
    const v=b64u(crypto.getRandomValues(new Uint8Array(48)));localStorage.setItem(PK,v);
    location.href=ACFG.url.replace(/\/$/,'')+'/auth/v1/authorize?provider='+provider+'&redirect_to='+encodeURIComponent(back())+'&code_challenge='+encodeURIComponent(await sha(v))+'&code_challenge_method=s256'},
   access:t=>sb.call('/rest/v1/rpc/my_access',{method:'POST',token:t,body:{}}),
+  otp:(email)=>sb.call('/auth/v1/otp?redirect_to='+encodeURIComponent(back()),{method:'POST',body:{email,create_user:false}}),
   del:t=>sb.call('/rest/v1/rpc/delete_my_account',{method:'POST',token:t,body:{}}),
   adm:(t,fn,body)=>sb.call('/rest/v1/rpc/'+fn,{method:'POST',token:t,body:body||{}}),
  };
@@ -1662,7 +1663,7 @@ const Auth=(()=>{
    const h=new URLSearchParams(location.hash.slice(1)),q=new URLSearchParams(location.search);
    if(mode==='supabase'){
     if(h.get('access_token')){const s={access_token:h.get('access_token'),refresh_token:h.get('refresh_token')||'',expires_at:+h.get('expires_at')||now()+(+h.get('expires_in')||3600),user:null};
-     s.user=await sb.user(s.access_token);save(s);flash={view:h.get('type')==='recovery'?'recovery':'main',info:h.get('type')==='recovery'?'':'verified'};history.replaceState(null,'',location.pathname+location.search)}
+     s.user=await sb.user(s.access_token);save(s);const dr=(()=>{try{const t=+localStorage.getItem('za2_delreq')||0;localStorage.removeItem('za2_delreq');return Date.now()-t<30*60*1000&&h.get('type')!=='recovery'&&h.get('type')!=='signup'}catch(e){return false}})();flash=dr?{view:'main',delFinal:true}:{view:h.get('type')==='recovery'?'recovery':'main',info:h.get('type')==='recovery'?'':'verified'};history.replaceState(null,'',location.pathname+location.search)}
     else if(h.get('error')||h.get('error_code')){flash={err:h.get('error_code')||'generic'};history.replaceState(null,'',location.pathname+location.search)}
     else if(q.get('code')&&localStorage.getItem(PK)){const v=localStorage.getItem(PK);localStorage.removeItem(PK);const s=norm(await sb.exchange(q.get('code'),v));if(!s.user)s.user=await sb.user(s.access_token);save(s);flash={view:'main'};clean()}
     else if(q.get('error')){flash={err:q.get('error_code')||'generic'};clean()}
@@ -1680,6 +1681,7 @@ const Auth=(()=>{
   resend:email=>P.resend(email),
   recover:email=>P.recover(email),
   async setPassword(pw){await P.setPassword(await tok(),pw)},
+  async requestDelete(){const e=sess&&sess.user&&sess.user.email;if(!e)throw new AErr('forbidden');if(mode==='supabase')await sb.otp(e);try{localStorage.setItem('za2_delreq',String(Date.now()))}catch(_){}},
   async del(){await P.del(await tok());save(null);acc=null;jset(AK,null);emit()},
   admin:{
    find:async email=>P.adm(await tok(),'admin_find_user',{p_email:email}),
@@ -1695,7 +1697,7 @@ const AU={tr:{title:'Hesap',guest:'İsteğe bağlı',
  intro:'Hesap açmak zorunda değilsin; uygulamayı hesapsız da kullanabilirsin. Hesap, satın aldığın PRO’yu cihazlar arasında taşımak ve tur ilerlemeni eşitlemek için gerekir.',
  off:'Hesap hizmeti bu sürümde henüz bağlı değil.',demo:'Deneme modu: hesaplar yalnızca bu tarayıcıda saklanır ve gerçek değildir. Rolleri denemek için owner@, admin@ ya da pro@ ile başlayan bir e-posta kullan.',
  tIn:'Giriş yap',tUp:'Hesap oluştur',email:'E-posta',pw:'Şifre',pw2:'Şifre (tekrar)',name:'Adın (isteğe bağlı)',newPw:'Yeni şifre',
- remember:'Beni hatırla',notes:'Bildirimler',markRead:'Okundu işaretle',go:'Giriş yap',make:'Hesap oluştur',google:'Google ile devam et',apple:'Apple ile devam et',or:'ya da',forgot:'Şifremi unuttum',back:'Geri',send:'Bağlantı gönder',
+ remember:'Beni hatırla',delAsk:'Güvenliğin için hesabı silmeden önce e-posta adresine bir onay bağlantısı göndereceğiz. Bağlantıya tıklamadan hesabın silinmez.',delPro:'Aktif PRO üyeliğin de hesapla birlikte sona erer.',delSend:'Onay e-postası gönder',delResend:'Yeniden gönder',delSent:e=>`${e} adresine onay bağlantısı gönderdik. Bağlantıya bu cihazda 20 dakika içinde tıkla; sonra silme düğmesi burada açılır.`,notes:'Bildirimler',markRead:'Okundu işaretle',go:'Giriş yap',make:'Hesap oluştur',google:'Google ile devam et',apple:'Apple ile devam et',or:'ya da',forgot:'Şifremi unuttum',back:'Geri',send:'Bağlantı gönder',
  consent:(p,t)=>`${p} ve ${t} okudum, kabul ediyorum.`,privacy:'Gizlilik politikasını',terms:'kullanım koşullarını',
  verify:'Doğrulama bağlantısı e-postana gönderildi. Bağlantıya dokunduktan sonra giriş yapabilirsin; gelmediyse istenmeyen klasörüne bak.',
  verified:'E-posta doğrulandı, giriş yapıldı.',resetSent:'Bu e-posta kayıtlıysa şifre yenileme bağlantısı gönderildi.',resetTitle:'Yeni şifre belirle',resetHint:'Şifre yenileme bağlantısıyla geldin; yeni şifreni yaz.',
@@ -1706,7 +1708,7 @@ const AU={tr:{title:'Hesap',guest:'İsteğe bağlı',
  until:d=>`PRO bitiş tarihi: ${d}`,loading:'Hesap bilgisi alınıyor…',
  adm:'Yönetim',admStats:(u,p)=>`${u} kullanıcı, ${p} PRO`,statU:'Kullanıcı',statP:'PRO',admFind:'Kullanıcı e-postası',find:'Bul',days:'PRO süresi (gün; boş = süresiz)',grant:'PRO ver',revoke:'PRO’yu kaldır',mkAdmin:'Yönetici yap',rmAdmin:'Yöneticiliği kaldır',
  role:{user:'Kullanıcı',admin:'Yönetici',owner:'Sahip'},done:'Yapıldı.',created:'Kayıt',resend:'Doğrulama e-postasını yeniden gönder',resent:'Doğrulama e-postası yeniden gönderildi.',verifyH:'E-postanı doğrula',verifyTo:e=>`${e} adresine bir doğrulama bağlantısı gönderdik.`,verifySteps:['E-postandaki bağlantıya dokun.','Gelmediyse istenmeyen (spam) klasörüne bak.','Doğruladıktan sonra buraya dönüp giriş yap.'],toSignIn:'Giriş yap',show:'Göster',hide:'Gizle',strength:['Çok zayıf','Zayıf','Orta','Güçlü','Çok güçlü'],pwHint:'En az 8 karakter; harf, rakam ve simge karıştır.',noOauth:'Google ve Apple ile giriş şu an kapalı; e-postayla devam edebilirsin.',rPlan:'Üyelik',rAccess:'Erişim',rEnds:'PRO bitişi',rJoined:'Üye olma',rEmail:'E-posta',forever:'Süresiz',secH:'Güvenlik',dangerH:'Tehlikeli bölge',statF:'Ücretsiz',quick:'Hızlı süre',d30:'30 gün',d90:'90 gün',d365:'1 yıl',dInf:'Süresiz',admHint:'Kullanıcıyı e-postayla bul; PRO süresi ver veya kaldır.',
- e:{invalid_credentials:'E-posta veya şifre hatalı.',email_not_confirmed:'E-postanı henüz doğrulamadın. Gelen kutundaki (istenmeyen klasörü dahil) bağlantıya dokun ya da aşağıdan yeniden gönder.',email_exists:'Bu e-posta ile zaten bir hesap var; giriş yapmayı dene.',user_already_exists:'Bu e-posta ile zaten bir hesap var; giriş yapmayı dene.',
+ e:{reauth_required:'Silmek için e-posta onayı gerekli ya da süresi doldu. Onay e-postasını yeniden iste.',invalid_credentials:'E-posta veya şifre hatalı.',email_not_confirmed:'E-postanı henüz doğrulamadın. Gelen kutundaki (istenmeyen klasörü dahil) bağlantıya dokun ya da aşağıdan yeniden gönder.',email_exists:'Bu e-posta ile zaten bir hesap var; giriş yapmayı dene.',user_already_exists:'Bu e-posta ile zaten bir hesap var; giriş yapmayı dene.',
   weak_password:'Şifre çok zayıf; en az 8 karakter kullan.',short:'Şifre en az 8 karakter olmalı.',mismatch:'Şifreler aynı değil.',bad_email:'Geçerli bir e-posta yaz.',need_consent:'Devam etmek için kutuyu işaretle.',
   over_request_rate_limit:'Çok fazla deneme yapıldı; biraz bekleyip yeniden dene.',over_email_send_rate_limit:'Kısa sürede çok fazla e-posta istendi; biraz bekle.',signup_disabled:'Yeni hesap açma şu an kapalı.',same_password:'Yeni şifre eskisiyle aynı olamaz.',
   otp_expired:'Bağlantının süresi dolmuş; yenisini iste.',network:'Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene.',forbidden:'Bu işlem için yetkin yok.',not_found:'Bu e-posta ile kayıtlı kullanıcı bulunamadı.',provider_disabled:'Bu giriş yöntemi henüz etkin değil.',last_owner:'Sahip hesabı uygulamadan silinemez.',generic:'İşlem tamamlanamadı; biraz sonra yeniden dene.'}},
@@ -1714,7 +1716,7 @@ const AU={tr:{title:'Hesap',guest:'İsteğe bağlı',
  intro:'You do not need an account; the app works without one. An account lets you carry a PRO purchase across devices and sync your tour progress.',
  off:'The account service is not connected in this version yet.',demo:'Trial mode: accounts are kept only in this browser and are not real. To try the roles, use an email starting with owner@, admin@ or pro@.',
  tIn:'Sign in',tUp:'Create account',email:'Email',pw:'Password',pw2:'Password (again)',name:'Your name (optional)',newPw:'New password',
- remember:'Remember me',notes:'Notifications',markRead:'Mark as read',go:'Sign in',make:'Create account',google:'Continue with Google',apple:'Continue with Apple',or:'or',forgot:'Forgot password',back:'Back',send:'Send link',
+ remember:'Remember me',delAsk:'For your safety we will email you a confirmation link before deleting. Nothing is deleted until you open it.',delPro:'Your active PRO membership will also end with the account.',delSend:'Send confirmation email',delResend:'Send again',delSent:e=>`We sent a confirmation link to ${e}. Open it on this device within 20 minutes; the delete button then unlocks here.`,notes:'Notifications',markRead:'Mark as read',go:'Sign in',make:'Create account',google:'Continue with Google',apple:'Continue with Apple',or:'or',forgot:'Forgot password',back:'Back',send:'Send link',
  consent:(p,t)=>`I have read and accept the ${p} and the ${t}.`,privacy:'privacy policy',terms:'terms of use',
  verify:'A verification link was sent to your email. Tap it, then sign in; if it does not arrive, check your spam folder.',
  verified:'Email verified and signed in.',resetSent:'If this email is registered, a password reset link was sent.',resetTitle:'Set a new password',resetHint:'You came from a password reset link; enter your new password.',
@@ -1725,14 +1727,14 @@ const AU={tr:{title:'Hesap',guest:'İsteğe bağlı',
  until:d=>`PRO ends on ${d}`,loading:'Loading account…',
  adm:'Management',admStats:(u,p)=>`${u} users, ${p} PRO`,statU:'Users',statP:'PRO',admFind:'User email',find:'Find',days:'PRO length (days; empty = no end)',grant:'Grant PRO',revoke:'Remove PRO',mkAdmin:'Make admin',rmAdmin:'Remove admin',
  role:{user:'User',admin:'Admin',owner:'Owner'},done:'Done.',created:'Joined',resend:'Resend verification email',resent:'Verification email sent again.',verifyH:'Verify your email',verifyTo:e=>`We sent a verification link to ${e}.`,verifySteps:['Tap the link in the email.','If it is missing, check your spam folder.','After verifying, come back here and sign in.'],toSignIn:'Sign in',show:'Show',hide:'Hide',strength:['Very weak','Weak','Fair','Strong','Very strong'],pwHint:'At least 8 characters; mix letters, numbers and symbols.',noOauth:'Google and Apple sign-in are not available right now; continue with email.',rPlan:'Membership',rAccess:'Access',rEnds:'PRO ends',rJoined:'Member since',rEmail:'Email',forever:'No end',secH:'Security',dangerH:'Danger zone',statF:'Free',quick:'Quick length',d30:'30 days',d90:'90 days',d365:'1 year',dInf:'No end',admHint:'Find a user by email; grant or remove PRO.',
- e:{invalid_credentials:'Wrong email or password.',email_not_confirmed:'You have not verified your email yet. Tap the link in your inbox (check spam too) or resend it below.',email_exists:'An account with this email already exists; try signing in.',user_already_exists:'An account with this email already exists; try signing in.',
+ e:{reauth_required:'Email confirmation is required or has expired. Request a new confirmation email.',invalid_credentials:'Wrong email or password.',email_not_confirmed:'You have not verified your email yet. Tap the link in your inbox (check spam too) or resend it below.',email_exists:'An account with this email already exists; try signing in.',user_already_exists:'An account with this email already exists; try signing in.',
   weak_password:'That password is too weak; use at least 8 characters.',short:'The password must have at least 8 characters.',mismatch:'The passwords do not match.',bad_email:'Enter a valid email.',need_consent:'Tick the box to continue.',
   over_request_rate_limit:'Too many attempts; wait a little and try again.',over_email_send_rate_limit:'Too many emails requested in a short time; wait a little.',signup_disabled:'New sign-ups are closed right now.',same_password:'The new password cannot be the same as the old one.',
   otp_expired:'The link has expired; request a new one.',network:'Could not connect. Check your internet and try again.',forbidden:'You do not have permission for this.',not_found:'No user found with this email.',provider_disabled:'This sign-in method is not enabled yet.',last_owner:'The owner account cannot be deleted from the app.',generic:'Could not complete that; try again in a moment.'}}};
-const AV={view:'main',tab:'in',email:'',name:'',err:'',info:'',confirmDel:false,found:null,stats:null,notes:null,days:'365'};
+const AV={delStep:'',view:'main',tab:'in',email:'',name:'',err:'',info:'',confirmDel:false,found:null,stats:null,notes:null,days:'365'};
 const acEmail=s=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
 const acMsg=(k,e)=>{const a=AU[L];return (a.e[e&&e.code]||a.e[e]||a.e.generic)};
-function acctCard(){selected=null;person=null;AV.view='main';AV.err='';AV.info='';AV.confirmDel=false;openCard('acct',acctDraw)}
+function acctCard(){selected=null;person=null;AV.view='main';AV.err='';AV.info='';AV.confirmDel=false;AV.delStep='';openCard('acct',acctDraw)}
 async function loadNotes(){try{const n=await Auth.admin.notes();const had=(AV.notes||[]).filter(x=>!x.read_at).length;AV.notes=Array.isArray(n)?n:[];const now=AV.notes.filter(x=>!x.read_at).length;acctBtn();if(cardKey==='acct'&&!$('card').hidden)acctDraw()}catch(e){}}
 setInterval(()=>{try{const t=Auth.tier();if(t==='owner'||t==='admin')loadNotes()}catch(e){}},60000);
 function acctBtn(){const b=$('acct');if(!b)return;b.dataset.n=(AV.notes||[]).filter(n=>!n.read_at).length||'';const t=Auth.tier(),a=AU[L];b.classList.toggle('on',t!=='guest');b.dataset.t=t;const lab=a.title+(t==='guest'?'':' — '+a.plan[t]);b.setAttribute('aria-label',lab);b.title=lab}
@@ -1775,7 +1777,7 @@ function acctDraw(){
       <div class="row2">${btn('grant',a.grant,'prim')}${btn('revoke',a.revoke)}${t==='owner'&&f.role!=='owner'?(f.role==='admin'?btn('rmAdmin',a.rmAdmin):btn('mkAdmin',a.mkAdmin)):''}</div></div>`}
     h+=`</details>`}
    h+=`<details class="acSec" data-k="pw" ${AV.sec.pw?'open':''}><summary>${a.secH}: ${a.changePw}</summary><form data-sub="pw" novalidate>${fld('acPw',a.newPw,'password','','new-password')}<div class="row2">${sub('pw',a.savePw,'')}</div></form></details>`;
-   h+=`<div class="acFoot"><b class="acDH">${a.dangerH}</b>${AV.confirmDel?`<p class="acErr">${a.delWarn}</p><div class="row2">${btn('delyes',a.delYes,'danger')}${btn('delno',a.cancel)}</div>`:`<button type="button" data-ac="delask" class="acDel">${a.del}</button>`}</div>`}}
+   h+=`<div class="acFoot">${AV.delStep==='ask'?`<p class="note">${a.delAsk}</p>${t==='pro'?`<p class="note acErr">${a.delPro}</p>`:''}<div class="row2">${btn('delmail',a.delSend,'prim')}${btn('delno',a.cancel)}</div>`:AV.delStep==='sent'?`<p class="note acOk">${a.delSent(u.email||'')}</p><div class="row2">${mode==='demo'?btn('delfinal','Demo: bağlantıya tıkladım'):''}${btn('delmail',a.delResend)}${btn('delno',a.cancel)}</div>`:AV.delStep==='final'?`<p class="acErr">${a.delWarn}</p><div class="row2">${btn('delyes',a.delYes,'danger')}${btn('delno',a.cancel)}</div>`:`<button type="button" data-ac="delask" class="acDel">${a.del}</button>`}</div>`}}
  fill(a.title,t==='guest'?a.guest:a.plan[t],`<div class="ac">${h}</div>`);
  const box=$('cardBody');
  box.onclick=e=>{const b=e.target.closest('[data-ac]');if(b&&b.type!=='submit')acAct(b.dataset.ac)};
@@ -1808,13 +1810,15 @@ async function acAct(act){
  if(act==='pw'){AV.sec=AV.sec||{};AV.sec.pw=true}
  if(act==='pw')return run(async()=>{const p=val('acPw');pwOk(p);await Auth.setPassword(p);AV.info=a.pwSaved});
  if(act.startsWith('d:')){AV.days=act.slice(2);AV.sec=AV.sec||{};return acctDraw()}
- if(act==='delask'){AV.confirmDel=true;return acctDraw()}
- if(act==='delno'){AV.confirmDel=false;return acctDraw()}
- if(act==='delyes')return run(async()=>{await Auth.del();AV.confirmDel=false;AV.stats=null;AV.found=null;AV.info=a.deleted});
+ if(act==='delask'){AV.delStep='ask';return acctDraw()}
+ if(act==='delno'){AV.delStep='';try{localStorage.removeItem('za2_delreq')}catch(_){}return acctDraw()}
+ if(act==='delmail')return run(async()=>{await Auth.requestDelete();AV.delStep='sent'});
+ if(act==='delfinal'){AV.delStep='final';return acctDraw()}
+ if(act==='delyes')return run(async()=>{await Auth.del();AV.delStep='';AV.confirmDel=false;AV.stats=null;AV.found=null;AV.info=a.deleted});
  if(act==='find')return run(async()=>{const e=email('admEmail');AV.found=await Auth.admin.find(e)});
  if(['grant','revoke','mkAdmin','rmAdmin'].includes(act))return run(async()=>{const f=AV.found;if(!f)return;AV.days=val('days');const d=Math.max(0,Math.min(3650,parseInt(AV.days,10)||0));
   AV.found=act==='grant'?await Auth.admin.setPlan(f.email,'pro',d):act==='revoke'?await Auth.admin.setPlan(f.email,'free',0):await Auth.admin.setRole(f.email,act==='mkAdmin'?'admin':'user');AV.info=a.done;AV.stats=null});
 }
 {const b=$('acct');if(b)b.onclick=acctCard}
 Auth.sub(()=>{acctBtn();try{if(!Auth.can('year',year))set(ACFG.freeYears[0]||1453)}catch(e){}if(cardKey==='acct'&&!$('card').hidden)acctDraw()});
-Auth.init().then(f=>{acctBtn();try{if(!Auth.can('year',year))set(ACFG.freeYears[0]||1453)}catch(e){}if(f){AV.view=f.view||'main';AV.err=f.err?acMsg('e',f.err):'';AV.info=f.info?AU[L][f.info]:'';acctCard();AV.view=f.view||'main';AV.err=f.err?acMsg('e',f.err):'';AV.info=f.info?AU[L][f.info]:'';acctDraw()}});
+Auth.init().then(f=>{acctBtn();try{if(!Auth.can('year',year))set(ACFG.freeYears[0]||1453)}catch(e){}if(f){AV.view=f.view||'main';AV.err=f.err?acMsg('e',f.err):'';AV.info=f.info?AU[L][f.info]:'';acctCard();AV.view=f.view||'main';AV.err=f.err?acMsg('e',f.err):'';AV.info=f.info?AU[L][f.info]:'';if(f.delFinal)AV.delStep='final';acctDraw()}});
