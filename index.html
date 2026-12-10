@@ -70,6 +70,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,su
 
 /* yıl kartı: sekmeler ve satırlar */
 .tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:2px 0 4px;padding:2px 0 10px;border-bottom:1px solid var(--line);-webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent)}
+.ptabs{display:flex;gap:0;overflow-x:auto;scrollbar-width:none;margin:0 0 12px;border-bottom:1px solid var(--line)}.ptabs::-webkit-scrollbar{display:none}
+.ptab{flex:none;border:0;background:none;padding:9px 11px;margin-bottom:-1px;font:600 13px var(--body);color:var(--mute);border-bottom:2px solid transparent}.ptabs button.ptab{border:0;border-radius:0;background:none;box-shadow:none;border-bottom:2px solid transparent;padding:9px 11px}.ptabs button.ptab[aria-selected=true]{color:var(--fg);border-bottom-color:var(--accent)}
 .tabs::-webkit-scrollbar{display:none}.tabs+ul>li:first-child{border-top:0}
 @media(pointer:fine){.tabs{flex-wrap:wrap;-webkit-mask-image:none;mask-image:none}}
 .tab{flex:none;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 12px 6px 9px;font:600 13px var(--body);color:var(--fg)}

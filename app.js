@@ -373,8 +373,8 @@ function drawFront(c){
  drawMarks(c);
  if(!off.has('h')){const put=[];for(const p of born){if(isPicked(p))continue;let x=X(p.x),y=Y(p.y);if(x<0||x>W||y<0||y>H)continue;
   if(hits.some(h=>Math.hypot(h.x-x,h.y-y)<26))y+=30;if(hits.some(h=>Math.hypot(h.x-x,h.y-y)<22))continue;
-  mark(c,'h',x,y);hits.push({x,y,r:15,p});put.push([p,x,y])}
-  for(const [p,x,y] of put){AT=[x,y];label(c,p.n[L],x,y+27,C.accent,C.panel,'600 12px Inter,sans-serif',false,personEmoji(p));AT=null}}
+  put.push([p,x,y])}
+  for(const [p,x,y] of put){AT=[x,y];if(portrait(c,p,x,y))hits.push({x,y,r:20,p});AT=null}}
  // yapılar
  if(!off.has('s')&&view.k>=Math.max(2,homeK()*1.5)){for(const t of SITE){if(year<t.a||year>t.b)continue;const x=X(t.x),y=Y(t.y);if(x<-20||x>W+20||y<-20||y>H+20)continue;
    if(boxes.some(b=>x+9>b[0]&&x-9<b[2]&&y+9>b[1]&&y-9<b[3]))continue;icon(c,t,x,y);hits.push({x,y,site:t});boxes.push([x-12,y-12,x+12,y+12])}
@@ -391,7 +391,7 @@ function drawFront(c){
  // o yıl yaşayan kişiler (anlatımlı seçki)
  if(view.k>=7){const at={};for(const p of CURATED){if(!aliveAt(p,year)||year<p.b+15)continue;(at[`${p.x},${p.y}`]??=[]).push(p)}
   for(const list of Object.values(at)){list.sort((a,b)=>b.score-a.score);const p=list[0];if(isPicked(p))continue;const x=X(p.x),y=Y(p.y)-22;if(x<0||x>W||y<0||y>H)continue;
-   AT=[x,y+22];if(label(c,`${p.n[L]}${list.length>1?` +${list.length-1}`:''}`,x,y,C.accent,C.panel,'600 12px Inter,sans-serif',false,personEmoji(p)))hits.push({x,y,r:40,p});AT=null}
+   AT=[x,y+22];if(portrait(c,p,x,y,list.length>1?` +${list.length-1}`:''))hits.push({x,y,r:40,p});AT=null}
  AT=null}
 }
 function drawOver(t){
@@ -436,6 +436,17 @@ function personEmoji(p){const n=p.n.en;
 const SITE_RX=[[/Mecca/,'Kaaba'],[/Mosque|Dome of the Rock|Mevlana|Taj Mahal/,'Mosque'],[/Notre-Dame|St Peter|Lalibela/,'Church'],[/Stupa|Mogao|Borobudur/,'Wheel of dharma'],[/Angkor/,'Hindu temple'],[/Göbekli|Karahan|Stonehenge|Newgrange|Nemrut/,'Rock'],[/Moai/,'Moai'],[/Pyramids of Giza|Saqqara|Abu Simbel/,'Desert'],[/Great Wall|Hadrian's Wall|Great Zimbabwe/,'Brick'],[/Colosseum|Theatre/,'Stadium'],[/Library|House of Wisdom/,'Books'],[/observatory/i,'Telescope'],[/CERN/,'Atom symbol'],[/Baikonur|Space Center/,'Rocket'],[/inscriptions/,'Scroll'],[/Terracotta/,'Amphora'],[/Machu Picchu/,'Mountain'],[/Statue of Liberty/,'Statue of liberty'],[/Canal/,'Ship'],[/Opera/,'Musical notes'],[/Eiffel|Empire State|Burj/,'Cityscape']];
 const SITE_EM={p:'Amphora',t:'Classical building',w:'Castle',c:'Cityscape',o:'Graduation cap',x:'Crossed swords',m:'Classical building'};
 function siteEmoji(s){const hit=SITE_RX.find(r=>r[0].test(s.n.en));return hit?hit[1]:s.k==='c'&&s.a<1000?'Amphora':SITE_EM[s.k]||'Round pushpin'}
+// ---- portre işaretçisi: yuvarlak, baş harfli (lisansı uygun portre bulununca resimle değiştirilecek)
+const ROMAN=/^(I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII|XIII|XIV|XV|XVI|XVII|XVIII|XIX|XX)\.?$/,PART=/^(of|the|de|di|da|del|von|van|bin|ibn|el|al)$/i;
+function initials(name){const w=String(name).replace(/\(.*?\)/g,'').split(/\s+/).filter(x=>/^\p{L}/u.test(x)&&!ROMAN.test(x)&&!PART.test(x));
+ if(!w.length)return'?';const a=[...w[0]][0],b=w.length>1?[...w[w.length-1]][0]:'';return(a+b).toLocaleUpperCase(L==='tr'?'tr':'en')}
+function portrait(c,p,x,y,more){const nm=p.n[L];
+ if(!label(c,nm+(more||''),x,y+25,C.fg,C.panel,'600 12px Inter,sans-serif'))return false;
+ const ini=initials(nm);
+ stamp(c,sprite(`pt|${ini}`,44,44,g=>{g.beginPath();g.arc(0,2,16,0,7);g.fillStyle='rgba(0,0,0,.18)';g.fill();
+  g.beginPath();g.arc(0,0,16,0,7);g.fillStyle=C.panel;g.fill();g.lineWidth=3;g.strokeStyle=C.accent;g.stroke();
+  g.fillStyle=C.fg;g.font='700 13px Inter,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(ini,0,.5)}),x,y);
+ boxes.push([x-19,y-19,x+19,y+19]);return true}
 // ---- seçili kişi: diğer işaretlerle aynı dil; yumuşak hale, emojili yuvarlak ve altında ad
 const isPicked=p=>!!person&&p.n.en===person.n.en;
 const PICK_FONT='700 13px Inter,sans-serif';
@@ -445,7 +456,7 @@ function reservePicked(){const {x,y,w,tx}=pickedSpot();boxes.push([x-24,y-24,x+2
 function drawPicked(c){const {x,y,tx}=pickedSpot(),name=person.n[L];
  c.beginPath();c.arc(x,y,23,0,7);c.fillStyle=C.accent;c.globalAlpha=.22;c.fill();c.globalAlpha=1;
  c.beginPath();c.arc(x,y,16,0,7);c.fillStyle=C.panel;c.fill();c.lineWidth=2.5;c.strokeStyle=C.accent;c.stroke();
- glyph(c,personEmoji(person),x,y,17,C.accent);
+ c.fillStyle=C.accent;c.font='700 13px Inter,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(initials(name),x,y+.5);
  c.font=PICK_FONT;c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=3.5;c.strokeStyle=C.panel;c.strokeText(name,tx,y+32);c.fillStyle=C.accent;c.fillText(name,tx,y+32)}
 
 // ---- ön hazırlık: her işaret ve ad bir kez küçük bir görüntüye çizilir, karelerde yalnızca kopyalanır
@@ -898,14 +909,20 @@ async function placeCard(){
  const facts2=row(t.seat,ex?esc(L==='tr'?ex[6]:ex[7]):'')+row(t.under,f[0].s&&f[0].s!==name?esc(pname(f[0].s)):'')+polRows(pd,y);
  const text=desc?desc[L==='tr'?0:1]:civ?civ.d[L]:g?'':t.area2;
  const rng=st?[st.from,st.to||NOW]:ex?[ex[2],ex[3]]:DATES[name]?[DATES[name][0],DATES[name][1]]:meta?[meta[0],meta[1]>=2024?NOW:meta[1]]:null,live=!st&&!ex&&!DATES[name]&&meta&&meta[1]>=2024;
- fill(st?st.n[L]:pname(name),(g?`${t.area}: ${kmText(g.km)}`:rng?'':st?`${yr(st.from)} – ${st.to?yr(st.to):t.ongoing}`:spanOf(name,meta)),
-  `${flagCard(name,y)}${rng?lifeBar(rng[0],rng[1],y,(st&&!st.to)||live,before,after):succ(before,after)}${rulerHTML(name,st,y,RUL)}${artFold(art,true)}${text&&!art?`<p class="def">${text}</p>`:''}${facts2?`<dl class="facts">${facts2}</dl>`:''}
-  ${here.length?`<h3>${t.hereIn(fmt(y))}</h3>${notes(here.slice(0,3))}${here.length>3?fold2('more',`+${here.length-3} ${t.more2}`,notes(here.slice(3,12))):''}${noteSrc(rec)}`:''}
+ const overview=`${flagCard(name,y)}${rng?lifeBar(rng[0],rng[1],y,(st&&!st.to)||live,before,after):succ(before,after)}${artFold(art,true)}${text&&!art?`<p class="def">${text}</p>`:''}${facts2?`<dl class="facts">${facts2}</dl>`:''}${factsHTML(text&&L==='tr'?{...found,d:'',w:''}:found,y)}`;
+ const rulersPane=`${rulerHTML(name,st,y,RUL)}${st?rulersHTML(st):''}`;
+ const eventsPane=`${here.length?`<h3>${t.hereIn(fmt(y))}</h3>${notes(here.slice(0,3))}${here.length>3?fold2('more',`+${here.length-3} ${t.more2}`,notes(here.slice(3,12))):''}${noteSrc(rec)}`:''}
   ${ppl.length?`<h3>${t.livingIn(fmt(y))}</h3><div class="chips">${ppl.map(p=>`<button data-p="${p.i}">${gsvg(personEmoji(p))}${esc(p.n[L])}${ico('map-pin')}</button>`).join('')}</div>`:''}
-  ${sites.length?`<h3>${t.sites}</h3><div class="chips">${sites.map(s=>`<button data-site="${SITE.indexOf(s)}">${gsvg(siteEmoji(s))}${s.n[L]}${ico('map-pin')}</button>`).join('')}</div>`:''}
-  ${st?rulersHTML(st):''}
-  ${factsHTML(text&&L==='tr'?{...found,d:'',w:''}:found,y)}<p class="src">${L==='en'&&w?srcA('https://en.wikipedia.org/wiki/'+encodeURIComponent(w.replace(/ /g,'_')),t.src):wiki(pname(name))}</p>`);setGo(()=>showPolity(name))}
+  ${sites.length?`<h3>${t.sites}</h3><div class="chips">${sites.map(s=>`<button data-site="${SITE.indexOf(s)}">${gsvg(siteEmoji(s))}${s.n[L]}${ico('map-pin')}</button>`).join('')}</div>`:''}`;
+ const panes=[['ov',L==='tr'?'Genel bakış':'Overview',overview],['rl',L==='tr'?'Hükümdarlar':'Rulers',rulersPane],['ev',L==='tr'?'Olaylar ve kişiler':'Events & people',eventsPane]].filter(p=>p[2].replace(/<[^>]*>|\s/g,'').length);
+ if(ptabFor!==name){ptabFor=name;ptab='ov'}
+ const cur=panes.find(p=>p[0]===ptab)||panes[0];
+ const tabsHTML=panes.length>1?`<div class="ptabs" role="tablist">${panes.map(p=>`<button class="ptab" role="tab" data-ptab="${p[0]}" aria-selected="${p[0]===cur[0]}">${p[1]}</button>`).join('')}</div>`:'';
+ fill(st?st.n[L]:pname(name),(g?`${t.area}: ${kmText(g.km)}`:rng?'':st?`${yr(st.from)} – ${st.to?yr(st.to):t.ongoing}`:spanOf(name,meta)),
+  `${tabsHTML}${cur?cur[2]:''}<p class="src">${L==='en'&&w?srcA('https://en.wikipedia.org/wiki/'+encodeURIComponent(w.replace(/ /g,'_')),t.src):wiki(pname(name))}</p>`);setGo(()=>showPolity(name))}
 
+let ptab='ov',ptabFor='';
+$('cardBody').addEventListener('click',e=>{const b=e.target.closest?.('[data-ptab]');if(!b)return;ptab=b.dataset.ptab;cardFn?.()});
 const flagCard=(name,y)=>{const f=flagOf(name,y);return f?`<figure class="flagbox">${flagTag(f[0],108)}<figcaption>${f[1]?T[L].armsIn(fmt(y)):T[L].flagIn(fmt(y))}</figcaption></figure>`:''};
 let licCache='';
 $('cardBody').addEventListener('toggle',e=>{if(!e.target.open||e.target.dataset.k!=='lic')return;const pre=$('licText');if(licCache){pre.textContent=licCache;return}
