@@ -1737,6 +1737,9 @@ const acMsg=(k,e)=>{const a=AU[L];return (a.e[e&&e.code]||a.e[e]||a.e.generic)};
 function acctCard(){selected=null;person=null;AV.view='main';AV.err='';AV.info='';AV.confirmDel=false;AV.delStep='';openCard('acct',acctDraw)}
 async function loadNotes(){try{const n=await Auth.admin.notes();const had=(AV.notes||[]).filter(x=>!x.read_at).length;AV.notes=Array.isArray(n)?n:[];const now=AV.notes.filter(x=>!x.read_at).length;acctBtn();if(cardKey==='acct'&&!$('card').hidden)acctDraw()}catch(e){}}
 setInterval(()=>{try{const t=Auth.tier();if(t==='owner'||t==='admin')loadNotes()}catch(e){}},60000);
+function pwSave(e,p,fresh){try{if(!e||!p)return;let f=document.getElementById('pwSink');if(f)f.remove();let fr=document.getElementById('pwFrame');if(!fr){fr=document.createElement('iframe');fr.id='pwFrame';fr.name='pwFrame';fr.setAttribute('aria-hidden','true');fr.tabIndex=-1;fr.style.cssText='position:fixed;left:-9999px;width:1px;height:1px;border:0';document.body.appendChild(fr)}
+ f=document.createElement('form');f.id='pwSink';f.method='post';f.action='about:blank';f.target='pwFrame';f.style.cssText='position:fixed;left:-9999px;top:0;opacity:0;width:200px';
+ const u=document.createElement('input');u.type='text';u.name='username';u.value=e;u.setAttribute('autocomplete','username');const w=document.createElement('input');w.type='password';w.name='password';w.value=p;w.setAttribute('autocomplete',fresh?'new-password':'current-password');f.append(u,w);document.body.appendChild(f);f.submit();setTimeout(()=>f.remove(),1500)}catch(_){}}
 function acctBtn(){const b=$('acct');if(!b)return;b.dataset.n=(AV.notes||[]).filter(n=>!n.read_at).length||'';const t=Auth.tier(),a=AU[L];b.classList.toggle('on',t!=='guest');b.dataset.t=t;const lab=a.title+(t==='guest'?'':' — '+a.plan[t]);b.setAttribute('aria-label',lab);b.title=lab}
 function acctDraw(){
  const a=AU[L],t=Auth.tier(),u=Auth.user,mode=Auth.mode;let h='';
@@ -1799,12 +1802,12 @@ async function acAct(act){
  if(act.startsWith('oauth:'))return run(()=>Auth.oauth(act.slice(6)));
  if(act==='notesRead')return run(async()=>{await Auth.admin.notesRead();AV.notes=(AV.notes||[]).map(n=>({...n,read_at:n.read_at||new Date().toISOString()}));acctBtn()});
  if(act==='out')return run(async()=>{await Auth.signOut();AV.stats=null;AV.found=null});
- if(act==='in')return run(async()=>{const e=email(),p=val('acPw');if(!p)throw 'invalid_credentials';try{localStorage.setItem('za2_rm',box.querySelector('#acRm')?.checked===false?'0':'1')}catch(_){}AV.unconf=false;try{await Auth.signIn(e,p);try{if(window.PasswordCredential&&navigator.credentials&&box.querySelector('#acRm')?.checked!==false)await navigator.credentials.store(new PasswordCredential({id:e,password:p,name:e}))}catch(_){}}catch(x){if(x&&x.code==='email_not_confirmed'){AV.unconf=true;AV.verifyEmail=e}throw x}AV.view='main'});
+ if(act==='in')return run(async()=>{const e=email(),p=val('acPw');if(!p)throw 'invalid_credentials';try{localStorage.setItem('za2_rm',box.querySelector('#acRm')?.checked===false?'0':'1')}catch(_){}AV.unconf=false;const rm=box.querySelector('#acRm')?.checked!==false;try{await Auth.signIn(e,p);if(rm)pwSave(e,p,false);try{if(window.PasswordCredential&&navigator.credentials&&rm)await navigator.credentials.store(new PasswordCredential({id:e,password:p,name:e}))}catch(_){}}catch(x){if(x&&x.code==='email_not_confirmed'){AV.unconf=true;AV.verifyEmail=e}throw x}AV.view='main'});
  if(act.startsWith('eye:')){const el=box.querySelector('[name="'+act.slice(4)+'"]');if(el){const on=el.type==='password';el.type=on?'text':'password';const b=el.parentNode.querySelector('.pwEye');if(b){b.textContent=on?a.hide:a.show;b.setAttribute('aria-label',on?a.hide:a.show)}}return}
  if(act==='resend')return run(async()=>{const e=AV.verifyEmail||val('email').trim().toLowerCase();if(!acEmail(e))throw 'bad_email';await Auth.resend(e);AV.info=a.resent});
  if(act==='toSignIn'){AV.view='main';AV.tab='in';AV.err='';AV.info='';return acctDraw()}
  if(act==='up')return run(async()=>{const e=email(),p=val('acPw');pwOk(p,val('acPw2'));if(ACFG.consent&&!box.querySelector('#acAgree').checked)throw 'need_consent';AV.name=val('name').trim().slice(0,60);
-  const r=await Auth.signUp(e,p,AV.name);if(r==='verify'){AV.verifyEmail=e;AV.view='verify';AV.tab='in'}});
+  const r=await Auth.signUp(e,p,AV.name);pwSave(e,p,true);if(r==='verify'){AV.verifyEmail=e;AV.view='verify';AV.tab='in'}});
  if(act==='forgot')return run(async()=>{const e=email();await Auth.recover(e);AV.info=a.resetSent;AV.view='main'});
  if(act==='recovery')return run(async()=>{const p=val('acPw');pwOk(p);await Auth.setPassword(p);AV.view='main';AV.info=a.pwSaved});
  if(act==='pw'){AV.sec=AV.sec||{};AV.sec.pw=true}
