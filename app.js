@@ -389,7 +389,7 @@ function drawFront(c){
  if(geo&&view.k>=6){const done=new Set();for(const [tr,en,r] of geo.rivers){const n=riverName(tr,en);if(!n||done.has(n))continue;
    let x=0,y=0;const m=r.length>>2<<1;for(let i=0;i<=m&&i<r.length;i+=2){x+=r[i];y+=r[i+1]}if(label(c,n,X(x/100),Y(y/100),C.river,C.land,'italic 600 11px Inter,sans-serif'))done.add(n)}}
  // o yıl yaşayan kişiler (anlatımlı seçki)
- if(view.k>=7){const at={};for(const p of CURATED){if(!aliveAt(p,year)||year<p.b+15)continue;(at[`${p.x},${p.y}`]??=[]).push(p)}
+ if(view.k>=2){const at={};let nn=0;const cap=Math.min(90,Math.round(view.k*5));for(const p of lifeList()){if(!aliveAt(p,year))continue;const sx=X(p.x),sy=Y(p.y);if(sx<-20||sx>W+20||sy<0||sy>H+20)continue;(at[`${p.x},${p.y}`]??=[]).push(p);if(++nn>=cap*3)break}
   for(const list of Object.values(at)){list.sort((a,b)=>b.score-a.score);const p=list[0];if(isPicked(p))continue;const x=X(p.x),y=Y(p.y)-22;if(x<0||x>W||y<0||y>H)continue;
    AT=[x,y+22];if(portrait(c,p,x,y,list.length>1?` +${list.length-1}`:''))hits.push({x,y,r:40,p});AT=null}
  AT=null}
@@ -1345,6 +1345,9 @@ if(window.ResizeObserver){let last=0;new ResizeObserver(()=>{const w=$('dock').o
 if(innerWidth>=1000&&innerHeight>=600){let tries=0,did=false;const iv=setInterval(()=>{if(++tries>60){clearInterval(iv);return}
  if(!did&&pol?.['Ottoman Empire']&&typeof snapYear!=='undefined'){did=true;if(year!==1453)set(1453);return}
  if(did&&snapYear===1453&&snap?.some(f=>f.n==='Ottoman Empire')){clearInterval(iv);if($('card').hidden)infoPolity('Ottoman Empire')}},400)}
+
+// harita: tüm kişiler doğumdan ölüme yaşadıkları süre boyunca görünür (skor sırasıyla)
+var _ll=null,_ln=-1;function lifeList(){if(_ln!==PEOPLE.length){_ln=PEOPLE.length;_ll=PEOPLE.filter(p=>p.x!=null&&p.y!=null).sort((a,b)=>b.score-a.score)}return _ll}
 // Okul modu: MEB Türkiye Yüzyılı Maarif Modeli öğretim programlarındaki tarih öğrenme çıktılarıyla eşlenen konu turları.
 // Adım: [yıl, boylam, enlem, yakınlık, TR başlık, TR metin, EN başlık, EN metin]
 const SCHOOL=[];
