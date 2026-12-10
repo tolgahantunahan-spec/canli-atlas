@@ -1111,7 +1111,7 @@ async function feedbackCard(){const to=await fbAddr();if(cardKey!=='feedback')re
 function click(px,py){
  let h=null,best=1e9;for(const o of hits){const d=Math.hypot(o.x-px,o.y-py);if(d<(o.r||13)&&d<best){h=o;best=d}}
  if(h&&h.pol){infoPolity(h.pol,h.at);return}
- if(h){h.group?groupCard(h.group):h.site?infoSite(h.site):infoPerson(h.p);return}
+ if(h){h.group?groupCard(h.group):h.crowd?crowdCard(h.crowd):h.site?infoSite(h.site):infoPerson(h.p);return}
  if(!snap){closeInfo();return}const lon=(px-W/2)/scale()+view.x,lat=view.y-(py-H/2)/scale();
  ox.save();ox.setTransform(1,0,0,1,0,0);const f=[...snap].reverse().find(f=>f.n&&ox.isPointInPath(f.path,lon*100,-lat*100,'evenodd'));ox.restore();
  if(f)infoPolity(f.n,[lon,lat]);else closeInfo()}
@@ -1377,12 +1377,23 @@ function lifeDot(c,p,x,y,R){const im=portImg(p),ini=initials(p.n.en);
   if(im)drawFace(g,im,R-1.5);else{g.fillStyle=C.fg;g.font=`700 ${Math.max(7,Math.round(R*.85))}px Inter,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(ini,0,.5)}
   g.beginPath();g.arc(0,0,R-.75,0,7);g.lineWidth=R>9?2.4:1.6;g.strokeStyle=C.accent;g.stroke()}),x,y)}
 function drawLifePeople(c){
- const R=view.k<2?6:view.k<4?8:view.k<7?11:15,grp={},vis=[];
- for(const p of lifeList()){if(!aliveAt(p,year))continue;const bx=X(p.x),by=Y(p.y);if(bx<-30||bx>W+30||by<-30||by>H+30)continue;
-  const key=p.x+','+p.y,n=grp[key]=(grp[key]||0)+1,i=n-1,ang=i*2.4,rad=i?R*.95*Math.sqrt(i):0;
-  vis.push([p,bx+Math.cos(ang)*rad,by+Math.sin(ang)*rad])}
- for(let i=vis.length-1;i>=0;i--){const [p,x,y]=vis[i];if(isPicked(p))continue;lifeDot(c,p,x,y,R);hits.push({x,y,r:R+3,p})}
- if(view.k>=3)for(const [p,x,y] of vis){if(isPicked(p))continue;label(c,p.n[L],x,y+R+9,C.fg,C.panel,'600 11px Inter,sans-serif')}}
+ const R=view.k<2?6:view.k<4?8:view.k<7?11:15,D=R*1.75,placed=[];
+ for(const p of lifeList()){if(!aliveAt(p,year))continue;const x=X(p.x),y=Y(p.y);if(x<-30||x>W+30||y<-30||y>H+30)continue;
+  let host=null;for(const q of placed)if(Math.abs(q.x-x)<D&&Math.abs(q.y-y)<D&&Math.hypot(q.x-x,q.y-y)<D){host=q;break}
+  host?host.more.push(p):placed.push({p,x,y,more:[]})}
+ for(let i=placed.length-1;i>=0;i--){const o=placed[i];if(isPicked(o.p))continue;lifeDot(c,o.p,o.x,o.y,R);
+  const h={x:o.x,y:o.y,r:R+3,p:o.p};if(o.more.length)h.crowd=[o.p,...o.more];hits.push(h)}
+ // kalabalık rozetleri (üstte) ve çakışmayan etiketler
+ c.font='700 10px Inter,sans-serif';c.textAlign='center';c.textBaseline='middle';
+ for(const o of placed){if(!o.more.length||isPicked(o.p))continue;const t='+'+o.more.length,w=Math.max(16,c.measureText(t).width+8),bx=o.x+R*.75,by=o.y-R*.75;
+  c.beginPath();c.roundRect(bx-w/2,by-8,w,16,8);c.fillStyle=C.accent;c.fill();c.lineWidth=1.5;c.strokeStyle=C.panel;c.stroke();c.fillStyle='#fff';c.fillText(t,bx,by+.5)}
+ if(view.k>=3){const boxes=[];c.font='600 11px Inter,sans-serif';
+  for(const o of placed){if(isPicked(o.p))continue;const n=o.p.n[L],w=c.measureText(n).width+6,x=o.x-w/2,y=o.y+R+3;
+   if(boxes.some(q=>x<q[0]+q[2]&&x+w>q[0]&&y<q[1]+q[3]&&y+14>q[1]))continue;
+   if(placed.some(q=>q!==o&&q.x>x-R&&q.x<x+w+R&&q.y>y-R&&q.y<y+14+R))continue;
+   boxes.push([x,y,w,14]);label(c,n,o.x,o.y+R+9,C.fg,C.panel,'600 11px Inter,sans-serif')}}}
+function crowdCard(list){selected=null;person=null;const t=T[L];
+ openCard('crowd',()=>fill(`${list.length} ${t.people_}`,fmt(year),`<ul>${list.map(p=>`<li class="row2">${lead(0,0,personEmoji(p))}<div><button class="link" data-p="${p.i}">${esc(p.n[L])}</button><span class="note">${t.cats[p.cat]} · ${life(p)}</span></div>${goP(p)}</li>`).join('')}</ul>`))}
 
 // atlasın sol altında anlık dünya nüfusu (cetvelle birlikte değişir; kaynak: w/dunya.json)
 var _wD=null;
