@@ -561,7 +561,7 @@ function fill(title,sub,body,em){title=tidy(title);body=tidy(body).replace(/ ?�
  $('card').scrollTop=top;enhance()}
 $('cardBody').addEventListener('toggle',e=>{if(e.target.open)enhance()},true);
 const fold2=(k,title,html)=>`<details data-k="${k}"><summary>${title}</summary>${html}</details>`;
-function closeInfo(){selected=null;person=null;cardFn=null;cardKey='';$('card').hidden=true}
+function closeInfo(){if(innerWidth>=1000&&innerHeight>=600&&!$('card').hidden)return;selected=null;person=null;cardFn=null;cardKey='';$('card').hidden=true}
 function focusOn(x,y,k){flyTo(x,y,k);const s=scale();if(W<=700)view.y-=H*.2/s;else view.x+=190/s;clampView()}
 
 const yCache={},iCache={},mem={},TRM={};let yIndex=null;
@@ -1341,9 +1341,10 @@ setTimeout(()=>{try{rulersData();polDetail('');yearsList()}catch(e){}},2500);
 // cetvel/dock genişliği CSS ile değişince (kart açılıp kapanınca, döndürünce) tuval yeniden çizilir
 if(window.ResizeObserver){let last=0;new ResizeObserver(()=>{const w=$('dock').offsetWidth+'|'+$('dock').offsetHeight;if(w===last)return;last=w;requestAnimationFrame(()=>{dockSize();drawFine()})}).observe($('dock'))}
 
-// Masaüstünde sağ panel açık başlasın: 1453'te Osmanlı kartı
-if(innerWidth>=1000&&innerHeight>=600){let tries=0;const iv=setInterval(()=>{if(++tries>40||!$('card').hidden){clearInterval(iv);return}
- if(snapYear===1453&&pol?.['Ottoman Empire']&&snap?.some(f=>f.n==='Ottoman Empire')){clearInterval(iv);if($('card').hidden)infoPolity('Ottoman Empire')}},500)}
+// Masaüstünde sağ panel hiç boş kalmasın: girişte 1453 + Osmanlı kartı
+if(innerWidth>=1000&&innerHeight>=600){let tries=0,did=false;const iv=setInterval(()=>{if(++tries>60){clearInterval(iv);return}
+ if(!did&&pol?.['Ottoman Empire']&&typeof snapYear!=='undefined'){did=true;if(year!==1453)set(1453);return}
+ if(did&&snapYear===1453&&snap?.some(f=>f.n==='Ottoman Empire')){clearInterval(iv);if($('card').hidden)infoPolity('Ottoman Empire')}},400)}
 // Okul modu: MEB Türkiye Yüzyılı Maarif Modeli öğretim programlarındaki tarih öğrenme çıktılarıyla eşlenen konu turları.
 // Adım: [yıl, boylam, enlem, yakınlık, TR başlık, TR metin, EN başlık, EN metin]
 const SCHOOL=[];
