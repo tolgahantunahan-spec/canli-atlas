@@ -484,7 +484,7 @@ function stamp(c,sp,x,y,text){c.drawImage(sp.cv,Math.round((x-sp.w/2)*dpr)/dpr,M
 function pathChunks(list,done){const out=new Path2D();let i=0;(function step(){const t=performance.now();while(i<list.length&&performance.now()-t<6){const part=[];let n=0;while(i<list.length&&n<3000){part.push(list[i]);n+=list[i].length;i++}out.addPath(path(part))}i<list.length?setTimeout(step,0):done(out)})()}
 function resetSprites(){sprites.clear();widths.clear();dirty=true}
 const siteSprite=em=>sprite('s|'+em,30,30,g=>{g.beginPath();g.arc(0,0,11,0,7);g.fillStyle=C.panel;g.fill();g.lineWidth=1.2;g.strokeStyle=C.mute;g.stroke();glyph(g,em,0,0,13,C.mute)});
-function icon(c,t,x,y){stamp(c,siteSprite(siteEmoji(t)),x,y,'site')}
+function icon(c,t,x,y){const rn=t.ruin&&year>t.ruin;if(rn){c.save();c.globalAlpha=.5}stamp(c,siteSprite(siteEmoji(t)),x,y,'site');if(rn)c.restore()}
 // ---- harita etiketlerinde küçük bayrak: bayrak sayfası yüklenince etiketler yeniden çizilir
 const flagImgs={};
 function flagImg(f){const n=Math.floor(Math.floor(f/FLAG_COLS)/FLAG_ROWS);let im=flagImgs[n];
@@ -872,6 +872,7 @@ function personStatus(p){const t=T[L],y=year,now=fmt(y);
 function siteStatus(s){const t=T[L],y=year,now=fmt(y),event=s.k==='x'&&s.a===s.b-20;
  if(y<s.a)return `<p class="status off">${event?t.notYet(now):t.notBuilt(now)} ${jump(s.a)}</p>`;
  if(event)return `<p class="status${y===s.a?'':' off'}">${y===s.a?t.happened(now):t.past(now,yr(s.a))} ${y===s.a?'':jump(s.a)}</p>`;
+ if(s.ruin&&y>s.ruin)return `<p class="status off">${L==='tr'?`${now}: ${yr(s.ruin)} sonrasında terk edildi ya da yıkıldı; bugün kalıntıları ya da izleri görülebilir.`:`${now}: abandoned or ruined after ${yr(s.ruin)}; remains can still be seen today.`} ${jump(s.ruin)}</p>`;
  if(y>s.b)return `<p class="status off">${t.over(now)} ${jump(s.b)}</p>`;
  return `<p class="status">${t.active(now)}</p>`}
 let shownPerson=null;
@@ -1429,6 +1430,10 @@ function updWpop(y){const el=$('wpop');if(!el)return;const show=D=>{const p=atYe
  if(_wD)show(_wD);else dunya().then(D=>{if(D){_wD=D;show(D)}})}
 
 ;(()=>{const t=document.getElementById('tools');if(!t)return;t.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');setTimeout(()=>b.classList.remove('pop'),480)})})();
+
+// bugün hâlâ duran kalıntılar ve yaşayan kentler: bitiş yılından sonra da haritada kalır (kalıntı olarak soluk)
+(()=>{const RUINS=new Set(['Göbekli Tepe','Çatalhöyük','Karahan Tepe','Eridu','Uruk','Ur','Hierakonpolis and Thebes','Memphis','Troy','Mohenjo-daro','Harappa','Ebla and Mari','Palace of Knossos','Babylon','Hattusa','Mycenae','Yinxu (Anyang)','Chavín de Huántar','Gordion','Tushpa (Van Fortress)','Nineveh','Persepolis','Sardis and the Royal Road','Teotihuacan','Tikal','Nalanda','Palenque','Chichén Itzá','Great Zimbabwe','Cahokia mounds','Moai of Rapa Nui','Maragha observatory','Tenochtitlan','Ulugh Beg Observatory']),LIVE=new Set(['Jericho']);
+ for(const t of SITE){if(t.k==='x'||t.b>=NOW)continue;const n=t.n.en;if(LIVE.has(n))t.b=NOW;else if(RUINS.has(n)){t.ruin=t.b;t.b=NOW}}})();
 // Okul modu: MEB Türkiye Yüzyılı Maarif Modeli öğretim programlarındaki tarih öğrenme çıktılarıyla eşlenen konu turları.
 // Adım: [yıl, boylam, enlem, yakınlık, TR başlık, TR metin, EN başlık, EN metin]
 const SCHOOL=[];
