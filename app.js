@@ -384,7 +384,7 @@ function drawFront(c){
    if(f.pt){const x=X(f.m.cx),y=Y(f.m.cy);if(x<0||x>W||y<0||y>H||view.k<(f.m.w>=4?1.5:6))continue;if(label(c,pname(f.n),x,y,C.fg,C.panel,'600 11px Inter,sans-serif',false,'Round pushpin')){hits.push({x,y,r:24,pol:f.n,at:[f.m.cx,f.m.cy]});done.add(f.n)}continue}
    if(w<24||h<11)continue;
    const size=Math.round(Math.max(10,Math.min(17,Math.sqrt(w*h)/12))),font=`600 ${size}px Inter,sans-serif`,text=pname(f.n);c.font=font;
-   if(c.measureText(text).width>w*(w<90?2.3:1.5))continue;AT=[X(f.m.cx),Y(f.m.cy)];for(const [dx,dy] of w>130?[[0,0],[0,-26],[0,26],[-w/6,0],[w/6,0],[0,-52],[0,52],[-w/4,34],[w/4,34],[-w/4,-34],[w/4,-34]]:[[0,0]])if(label(c,text,X(f.m.cx)+dx,Y(f.m.cy)+dy,C.fg,C.land,font)){done.add(f.n);break}AT=null}}
+   if(c.measureText(text).width>w*(w<90?2.3:1.5))continue;AT=[X(f.m.cx),Y(f.m.cy)];for(const [dx,dy] of w>130?[[0,0],[0,-26],[0,26],[-w/6,0],[w/6,0],[0,-52],[0,52],[-w/4,34],[w/4,34],[-w/4,-34],[w/4,-34]]:[[0,0]])if(label(c,text,X(f.m.cx)+dx,Y(f.m.cy)+dy,C.fg,C.land,font,false,undefined,w>=70?flagIdx(f.n):undefined)){done.add(f.n);break}AT=null}}
  if(geo&&view.k>=3)for(const [tr,en,x,y,,rank] of geo.regions){if(rank>view.k/1.5+1)continue;label(c,(L==='tr'?tr:en)||en,X(x),Y(y),C.mute,C.land,'italic 500 11px Inter,sans-serif')}
  if(geo&&view.k>=6){const done=new Set();for(const [tr,en,r] of geo.rivers){const n=riverName(tr,en);if(!n||done.has(n))continue;
    let x=0,y=0;const m=r.length>>2<<1;for(let i=0;i<=m&&i<r.length;i+=2){x+=r[i];y+=r[i+1]}if(label(c,n,X(x/100),Y(y/100),C.river,C.land,'italic 600 11px Inter,sans-serif'))done.add(n)}}
@@ -475,13 +475,18 @@ function pathChunks(list,done){const out=new Path2D();let i=0;(function step(){c
 function resetSprites(){sprites.clear();widths.clear();dirty=true}
 const siteSprite=em=>sprite('s|'+em,30,30,g=>{g.beginPath();g.arc(0,0,11,0,7);g.fillStyle=C.panel;g.fill();g.lineWidth=1.2;g.strokeStyle=C.mute;g.stroke();glyph(g,em,0,0,13,C.mute)});
 function icon(c,t,x,y){stamp(c,siteSprite(siteEmoji(t)),x,y,'site')}
-function label(c,text,x,y,color,halo,font,force,ic){
+// ---- harita etiketlerinde küçük bayrak: bayrak sayfası yüklenince etiketler yeniden çizilir
+const flagImgs={};
+function flagImg(f){const n=Math.floor(Math.floor(f/FLAG_COLS)/FLAG_ROWS);let im=flagImgs[n];
+ if(!im){im=flagImgs[n]=new Image();im.onload=()=>resetSprites();im.src=`fl${n}.webp`}return im.complete&&im.naturalWidth?im:null}
+function flagIdx(name){const f=flagOf(name,year);return f&&!f[1]&&flagImg(f[0])?f[0]:undefined}
+function label(c,text,x,y,color,halo,font,force,ic,fl){
  const id=font+'|'+text;let w=widths.get(id);if(w===undefined){c.font=font;w=c.measureText(text).width;widths.set(id,w)}
- const h=parseInt(font.match(/(\d+)px/)[1])+2,g=ic?17:0,r=[x-(w+g)/2-2,y-(ic?11:h/2),x+(w+g)/2+2,y+(ic?11:h/2)];
+ const h=parseInt(font.match(/(\d+)px/)[1])+2,I=ic||fl!=null,g=fl!=null?24:ic?17:0,r=[x-(w+g)/2-2,y-(I?11:h/2),x+(w+g)/2+2,y+(I?11:h/2)];
  if(r[0]>W||r[2]<0||r[1]>H||r[3]<0)return false;
  if(!force&&boxes.some(b=>r[0]<b[2]&&r[2]>b[0]&&r[1]<b[3]&&r[3]>b[1]))return false;boxes.push(r);
- stamp(c,sprite(`l|${id}|${color}|${halo}|${ic||''}`,w+g+10,ic?26:h+8,k=>{k.font=font;k.textAlign='center';k.textBaseline='middle';k.lineWidth=3;k.lineJoin='round';k.strokeStyle=halo;
-  let tx=0;if(ic){glyph(k,ic,-w/2-2,0,13,color);tx=g/2}k.strokeText(text,tx,0);k.fillStyle=color;k.fillText(text,tx,0)}),x,y,true);return true}
+ stamp(c,sprite(`l|${id}|${color}|${halo}|${ic||''}|${fl??''}`,w+g+10,I?26:h+8,k=>{k.font=font;k.textAlign='center';k.textBaseline='middle';k.lineWidth=3;k.lineJoin='round';k.strokeStyle=halo;
+  let tx=0;if(fl!=null){const im=flagImg(fl);if(im){const tw=im.naturalWidth/FLAG_COLS,th=im.naturalHeight/FLAG_ROWS,i=fl%(FLAG_COLS*FLAG_ROWS),sx=(i%FLAG_COLS)*tw,sy=Math.floor(i/FLAG_COLS)*th,fw=18,fh=Math.round(18*th/tw),fx=-w/2-g/2-2;k.fillStyle='rgba(0,0,0,.35)';k.fillRect(fx-.5,-fh/2-.5,fw+1,fh+1);k.drawImage(im,sx,sy,tw,th,fx,-fh/2,fw,fh)}tx=g/2}else if(ic){glyph(k,ic,-w/2-2,0,13,color);tx=g/2}k.strokeText(text,tx,0);k.fillStyle=color;k.fillText(text,tx,0)}),x,y,true);return true}
 
 // nehir adları: veri kaynağındaki yerel yazımlar seçili dile çevrilir
 const RIVER={Nile:['Nil'],'Blue Nile':['Mavi Nil'],'White Nile':['Beyaz Nil'],'Victoria Nile':['Victoria Nili'],'Albert Nile':['Albert Nili'],'Mountain Nile':['Dağ Nili'],Danube:['Tuna'],Dnieper:['Dinyeper'],Dnepre:['Dinyeper','Dnieper'],Dniester:['Dinyester'],Euphrates:['Fırat'],Firat:['Fırat','Euphrates'],'Al Furat':['Fırat','Euphrates'],Tigris:['Dicle'],Dicle:['Dicle','Tigris'],Jordan:['Şeria'],Indus:['İndus'],Ganges:['Ganj'],Huang:['Sarı Irmak','Yellow River'],Yellow:['Sarı Irmak','Yellow River'],'Amu Darya':['Ceyhun'],'Syr Darya':['Seyhun'],Rhine:['Ren'],Rhein:['Ren','Rhine'],'Rhône':['Ron'],Seine:['Sen'],Vistula:['Vistül'],Tajo:['Tejo','Tagus'],Tagus:['Tejo'],Duero:['Douro'],Niger:['Nijer'],Congo:['Kongo'],Amazonas:['Amazon','Amazon'],Irtysh:['İrtiş'],Ertis:['İrtiş','Irtysh'],'Sénégal':['Senegal','Senegal'],'Panama Canal':['Panama Kanalı'],'Suez Canal':['Süveyş Kanalı'],'Shatt al Arab':['Şattülarap'],Tisza:['Tisa'],'R. des Outaouais':['Ottawa','Ottawa']};
@@ -1080,7 +1085,7 @@ function goPolity(name){const r=pol[name];if(!r)return;stop();
 
 // ---- zaman
 let year=1453,playing=false,pos=0,yearTimer=0;
-function panel(){$('badge').textContent=snapYear===null?(geo?T[L].noborders:T[L].loading):`${T[L].borders}: ${fmt(snapYear)}`;if(cardKey==='polity')cardFn?.()}
+function panel(){$('badge').textContent=snapYear===null?(geo?T[L].noborders:T[L].loading):`${T[L].borders}: ${fmt(snapYear)} · ${L==='tr'?'Sınırlar: Cliopatria (CC BY 4.0) · Kıyılar: Natural Earth · Veri: Wikidata (CC0)':'Borders: Cliopatria (CC BY 4.0) · Coasts: Natural Earth · Data: Wikidata (CC0)'}`;if(cardKey==='polity')cardFn?.()}
 const A=[[-300000,0],[-70000,.08],[-10000,.17],[-3000,.29],[-500,.42],[500,.54],[1500,.68],[1800,.79],[1945,.89],[NOW,1]];
 const interp=(v,i,o)=>{let k=1;while(k<A.length-1&&v>A[k][i])k++;const a=A[k-1],b=A[k];return a[o]+(v-a[i])/(b[i]-a[i])*(b[o]-a[o])};
 // kare hızından bağımsız: sürüklerken en çok 200 ms'de bir yıl içeriği yenilenir
