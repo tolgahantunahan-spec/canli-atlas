@@ -1764,7 +1764,7 @@ function acctDraw(){
    const nm=(u.user_metadata&&u.user_metadata.name)||'',ini=((nm||u.email||'?').trim()[0]||'?').toUpperCase(),dl=d=>new Date(d).toLocaleDateString(L==='tr'?'tr-TR':'en-GB');
    AV.sec=AV.sec||{};
    const joined=u.created_at?dl(u.created_at):'',ends=t==='pro'&&Auth.access&&Auth.access.until?dl(Auth.access.until):'';
-   h+=`<div class="acHead"><div class="acAv" data-t="${t}" aria-hidden="true">${esc(ini)}</div><div class="acWho"><b>${esc(nm||u.email||'')}</b>${nm?`<span>${esc(u.email||'')}</span>`:''}<em class="acT" data-t="${t}">${t==='free'?'':ico('crown')}${a.plan[t]}</em></div><button type="button" data-ac="out" class="acOut">${a.out}</button></div>${msgs}`;
+   h+=`<div class="acHead"><div class="acAv" data-t="${t}" aria-hidden="true">${esc(ini)}</div><div class="acWho"><b>${esc(nm||u.email||'')}</b>${nm?`<span>${esc(u.email||'')}</span>`:''}<em class="acT" data-t="${t}">${t==='free'?'':ico('crown')}${a.plan[t]}</em></div></div>${msgs}`;
    h+=`<dl class="acRows"><div><dt>${a.rAccess}</dt><dd>${a.what[t]}${Auth.loading()?` <span class="note">${a.loading}</span>`:''}</dd></div>${t==='pro'?`<div><dt>${a.rEnds}</dt><dd>${ends||a.forever}</dd></div>`:''}${joined?`<div><dt>${a.rJoined}</dt><dd>${joined}</dd></div>`:''}<div><dt>${a.rEmail}</dt><dd>${esc(u.email||'')}</dd></div></dl>`;
    if(t==='owner'||t==='admin'){
     const st=AV.stats;
@@ -1777,7 +1777,7 @@ function acctDraw(){
       <div class="row2">${btn('grant',a.grant,'prim')}${btn('revoke',a.revoke)}${t==='owner'&&f.role!=='owner'?(f.role==='admin'?btn('rmAdmin',a.rmAdmin):btn('mkAdmin',a.mkAdmin)):''}</div></div>`}
     h+=`</details>`}
    h+=`<details class="acSec" data-k="pw" ${AV.sec.pw?'open':''}><summary>${a.secH}: ${a.changePw}</summary><form data-sub="pw" novalidate>${fld('acPw',a.newPw,'password','','new-password')}<div class="row2">${sub('pw',a.savePw,'')}</div></form></details>`;
-   h+=`<div class="acFoot">${AV.delStep==='ask'?`<p class="note">${a.delAsk}</p>${t==='pro'?`<p class="note acErr">${a.delPro}</p>`:''}<div class="row2">${btn('delmail',a.delSend,'prim')}${btn('delno',a.cancel)}</div>`:AV.delStep==='sent'?`<p class="note acOk">${a.delSent(u.email||'')}</p><div class="row2">${mode==='demo'?btn('delfinal','Demo: bağlantıya tıkladım'):''}${btn('delmail',a.delResend)}${btn('delno',a.cancel)}</div>`:AV.delStep==='final'?`<p class="acErr">${a.delWarn}</p><div class="row2">${btn('delyes',a.delYes,'danger')}${btn('delno',a.cancel)}</div>`:`<button type="button" data-ac="delask" class="acDel">${a.del}</button>`}</div>`}}
+   h+=`<div class="acFoot">${AV.delStep==='ask'?`<p class="note">${a.delAsk}</p>${t==='pro'?`<p class="note acErr">${a.delPro}</p>`:''}<div class="row2">${btn('delmail',a.delSend,'prim')}${btn('delno',a.cancel)}</div>`:AV.delStep==='sent'?`<p class="note acOk">${a.delSent(u.email||'')}</p><div class="row2">${mode==='demo'?btn('delfinal','Demo: bağlantıya tıkladım'):''}${btn('delmail',a.delResend)}${btn('delno',a.cancel)}</div>`:AV.delStep==='final'?`<p class="acErr">${a.delWarn}</p><div class="row2">${btn('delyes',a.delYes,'danger')}${btn('delno',a.cancel)}</div>`:`<div class="acFootRow"><button type="button" data-ac="out" class="acOutL">${a.out}</button><button type="button" data-ac="delask" class="acDel">${a.del}</button></div>`}</div>`}}
  fill(a.title,t==='guest'?a.guest:a.plan[t],`<div class="ac">${h}</div>`);
  const box=$('cardBody');
  box.onclick=e=>{const b=e.target.closest('[data-ac]');if(b&&b.type!=='submit')acAct(b.dataset.ac)};
