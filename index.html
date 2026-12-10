@@ -324,6 +324,10 @@ details.evd{border:0;margin:0}details.evd summary{padding:0;font-size:inherit;li
 .acStats.three{grid-template-columns:repeat(3,1fr)}.acFind{display:flex;gap:8px;margin-top:10px}.acFind input{flex:1;min-width:0}.acFind button{flex:none}
 .acUser{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px;background:var(--panel);display:flex;flex-direction:column;gap:6px}.acTags{display:flex;gap:6px;flex-wrap:wrap}.acQuick{display:flex;gap:6px;flex-wrap:wrap}.acQuick button{padding:4px 11px;font-size:13px;border-radius:99px}.acQuick button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
 .acFoot{border:1px solid color-mix(in srgb,#b3261e 30%,var(--line));border-radius:12px;padding:12px 14px;background:transparent}.acDH{font:600 12px var(--body);letter-spacing:.07em;text-transform:uppercase;opacity:.7}
+.pwWrap{position:relative}.pwWrap input{padding-right:78px!important}.pwEye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0!important;background:none!important;box-shadow:none!important;font:500 13px var(--body);color:var(--mute);padding:6px 8px;cursor:pointer;height:auto!important;width:auto!important}
+.pwMeter{display:grid;grid-template-columns:repeat(4,1fr) ;gap:4px;margin:6px 0 2px}.pwMeter i{height:4px;border-radius:2px;background:var(--line)}.pwMeter span{grid-column:1/-1;font:400 12px var(--body);color:var(--mute);margin-top:2px}
+.pwMeter[data-s="1"] i:nth-child(-n+1){background:#B0675B}.pwMeter[data-s="2"] i:nth-child(-n+2){background:#B59A5B}.pwMeter[data-s="3"] i:nth-child(-n+3){background:#8FA383}.pwMeter[data-s="4"] i{background:#6E9A8A}
+.acSteps{margin:8px 0 14px;padding-left:20px;font:400 14px/1.6 var(--body)}
 </style>
 <div id="boot" role="status"><svg class="globe" viewBox="0 0 200 200" aria-hidden="true"><circle class="orb" cx="100" cy="100" r="92"/><g class="spin"><circle class="sph" cx="100" cy="100" r="70"/>
 <ellipse class="mer" cx="100" cy="100" rx="70" ry="70"><animate attributeName="rx" values="70;0;70" dur="6s" repeatCount="indefinite"/></ellipse>

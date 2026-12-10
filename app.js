@@ -1136,8 +1136,12 @@ const interp=(v,i,o)=>{let k=1;while(k<A.length-1&&v>A[k][i])k++;const a=A[k-1],
 const refresh=()=>{if(yearTimer)return;yearTimer=setTimeout(()=>{yearTimer=0;loadMarks(year);bornIn(year);
  if(document.activeElement!==$('yin')){$('yin').value=Math.abs(year);$('era2').value=year<0?'-1':'1';syncEra()}
  if(cardFn&&!['search','about','mark','feedback','acct'].includes(cardKey))cardFn()},200)};
+function gateOK(y){try{return Auth.can('year',y)}catch(e){return true}}
+function gateNote(y){stop();const tr=L==='tr',t=(()=>{try{return Auth.tier()}catch(e){return 'guest'}})(),fy=(window.ATLAS_CFG&&ATLAS_CFG.freeYears||[1453]).map(v=>fmt(v)).join(', ');
+ if(cardKey==='lock'&&!$('card').hidden)return;
+ openCard('lock',()=>fill(tr?'Bu yıl PRO ile açılır':'This year needs PRO',fmt(y),`<p>${tr?`Ücretsiz planda yalnızca <b>${fy}</b> yılı açıktır. PRO ile tüm tarihi yıllar, olaylar ve kişiler açılır.`:`The free plan opens only <b>${fy}</b>. PRO unlocks every year, event and person.`}</p><div class="chips"><button data-gate="1">${t==='guest'?(tr?'Giriş yap veya hesap oluştur':'Sign in or create an account'):(tr?'Hesabım':'My account')}</button></div><p class="note">${tr?'PRO üyelik satın alma yakında; şimdilik yönetici tarafından tanımlanır.':'PRO purchase is coming soon; for now it is granted by the administrator.'}</p>`));}
 function set(y,fromSlider){
- y=Math.round(Math.max(-300000,Math.min(NOW,y)))||1;const changed=y!==year;year=y;
+ y=Math.round(Math.max(-300000,Math.min(NOW,y)))||1;if(!gateOK(y)){gateNote(y);if(fromSlider)pos=interp(year,0,1);dirty=true;return}const changed=y!==year;year=y;
  updWpop(y);const era=ERAS.filter(e=>e.a<=y).pop();$('year').textContent=fmt(y);$('pickBtn').innerHTML=`${yr(y)} ${ico('caret-down')}`;$('era').textContent=era.n[L];
  if(!fromSlider)pos=interp(y,0,1);
  if(changed){if(!playing){marks={y:null,list:[]};born=[]}if(cardKey==='mark')showYear()}
@@ -1146,6 +1150,7 @@ function stop(){const was=playing;playing=false;$('play').innerHTML=ico('play');
 
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.fb!=null)openFeedback(d.fb);
+ if(d.gate!=null){acctCard();return}
  else if(d.art!=null){const y=+d.ay;yearData(y).then(({rec})=>openArticle(d.art,y,rec?.[1]?.[+d.ax]))}
  else if(d.evq!=null)openEvq(+d.evq);
  else if(d.back!=null){const p=prevCard;prevCard=null;if(p)openCard(p.key,p.fn)}
@@ -1548,7 +1553,7 @@ class AErr extends Error{constructor(code,msg,status){super(msg||code);this.code
 const Auth=(()=>{
  const SK='za2_sess',PK='za2_pkce',AK='za2_acc',DK='za2_demo';
  const mode=ACFG.url&&ACFG.key?'supabase':ACFG.demo?'demo':'off';
- let sess=null,acc=null,loading=false,flash=null,refreshing=null;const subs=new Set();
+ let sess=null,acc=null,loading=false,flash=null,refreshing=null,ext={google:false,apple:false};const subs=new Set();
  const jget=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
  const jset=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
  const emit=()=>{for(const f of subs)try{f()}catch(e){}};
@@ -1569,7 +1574,9 @@ const Auth=(()=>{
    if(!r.ok)throw new AErr(errCode(j,r.status),j&&(j.msg||j.message||j.error_description),r.status);
    return j},
   signIn:(email,pw)=>sb.call('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password:pw}}),
-  signUp:(email,pw,name)=>sb.call('/auth/v1/signup?redirect_to='+encodeURIComponent(back()),{method:'POST',body:{email,password:pw,data:name?{name}:{}}}),
+  signUp:(email,pw,name)=>sb.call('/auth/v1/signup?redirect_to='+encodeURIComponent(back()),{method:'POST',body:{email,password:pw,data:Object.assign(name?{name}:{},{terms:'true',locale:(typeof L!=='undefined'&&L==='en')?'en':'tr'})}}),
+  resend:email=>sb.call('/auth/v1/resend?redirect_to='+encodeURIComponent(back()),{method:'POST',body:{type:'signup',email}}),
+  settings:()=>sb.call('/auth/v1/settings'),
   refresh:rt=>sb.call('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:rt}}),
   recover:email=>sb.call('/auth/v1/recover?redirect_to='+encodeURIComponent(back()),{method:'POST',body:{email}}),
   setPassword:(t,password)=>sb.call('/auth/v1/user',{method:'PUT',token:t,body:{password}}),
@@ -1591,6 +1598,7 @@ const Auth=(()=>{
   mk(e,name,extra){const u={id:'demo-'+b64u(crypto.getRandomValues(new Uint8Array(9))),email:e,name:name||'',role:dm.role(e),plan:/^pro@/.test(e)?'pro':'free',until:null,created:new Date().toISOString(),...extra};return u},
   tok:u=>({access_token:'demo.'+u.id,refresh_token:'demo.r.'+u.id,expires_at:now()+86400*30,user:{id:u.id,email:u.email,user_metadata:{name:u.name},app_metadata:{provider:u.prov||'email'}}}),
   async signIn(email,pw){const d=dm.db(),u=d.users[email];if(!u||u.h!==await sha(email+'|'+pw))throw new AErr('invalid_credentials');return dm.tok(u)},
+  async resend(){},async settings(){return {external:{google:true,apple:true}}},
   async signUp(email,pw,name){const d=dm.db();if(d.users[email])throw new AErr('email_exists');const u=dm.mk(email,name,{h:await sha(email+'|'+pw)});d.users[email]=u;dm.put(d);return dm.tok(u)},
   async refresh(rt){const d=dm.db(),u=Object.values(d.users).find(x=>'demo.r.'+x.id===rt);if(!u)throw new AErr('invalid_grant');return dm.tok(u)},
   async recover(email){return {}},
@@ -1648,12 +1656,15 @@ const Auth=(()=>{
    }
   }catch(e){flash={err:e.code||'generic'};localStorage.removeItem(PK)}
   addEventListener('storage',e=>{if(e.key===SK){sess=jget(SK);load()}});
-  await load();return flash}
- return {mode,init,tier,can,loading:()=>loading,get user(){return sess&&sess.user},get access(){return acc},flash:()=>{const f=flash;flash=null;return f},sub:f=>{subs.add(f);return()=>subs.delete(f)},
+  await load();
+  if(mode!=='off')P.settings().then(j=>{const e=(j&&j.external)||{};ext={google:!!e.google,apple:!!e.apple};emit()}).catch(()=>{});
+  return flash}
+ return {mode,init,tier,can,get ext(){return ext},loading:()=>loading,get user(){return sess&&sess.user},get access(){return acc},flash:()=>{const f=flash;flash=null;return f},sub:f=>{subs.add(f);return()=>subs.delete(f)},
   async signIn(email,pw){await finish(norm(await P.signIn(email,pw)))},
   async signUp(email,pw,name){const j=await P.signUp(email,pw,name);if(j&&j.access_token){await finish(norm(j));return 'in'}return 'verify'},
   async signOut(){const t=sess&&sess.access_token;save(null);acc=null;jset(AK,null);emit();try{if(t)await P.signOut(t)}catch(e){}},
   oauth:p=>P.oauth(p),
+  resend:email=>P.resend(email),
   recover:email=>P.recover(email),
   async setPassword(pw){await P.setPassword(await tok(),pw)},
   async del(){await P.del(await tok());save(null);acc=null;jset(AK,null);emit()},
@@ -1679,8 +1690,8 @@ const AU={tr:{title:'Hesap',guest:'İsteğe bağlı',
  what:{free:'Ücretsiz plandasın.',pro:'PRO: tüm özellikler açık.',admin:'Yönetici: tüm özellikler ve kullanıcı yönetimi açık.',owner:'Sahip: tüm özelliklere ve yönetim araçlarına tam erişimin var.'},
  until:d=>`PRO bitiş tarihi: ${d}`,loading:'Hesap bilgisi alınıyor…',
  adm:'Yönetim',admStats:(u,p)=>`${u} kullanıcı, ${p} PRO`,statU:'Kullanıcı',statP:'PRO',admFind:'Kullanıcı e-postası',find:'Bul',days:'PRO süresi (gün; boş = süresiz)',grant:'PRO ver',revoke:'PRO’yu kaldır',mkAdmin:'Yönetici yap',rmAdmin:'Yöneticiliği kaldır',
- role:{user:'Kullanıcı',admin:'Yönetici',owner:'Sahip'},done:'Yapıldı.',created:'Kayıt',rPlan:'Üyelik',rAccess:'Erişim',rEnds:'PRO bitişi',rJoined:'Üye olma',rEmail:'E-posta',forever:'Süresiz',secH:'Güvenlik',dangerH:'Tehlikeli bölge',statF:'Ücretsiz',quick:'Hızlı süre',d30:'30 gün',d90:'90 gün',d365:'1 yıl',dInf:'Süresiz',admHint:'Kullanıcıyı e-postayla bul; PRO süresi ver veya kaldır.',
- e:{invalid_credentials:'E-posta veya şifre hatalı.',email_not_confirmed:'E-postanı henüz doğrulamadın; gelen kutundaki bağlantıya dokun.',email_exists:'Bu e-posta ile zaten bir hesap var; giriş yapmayı dene.',user_already_exists:'Bu e-posta ile zaten bir hesap var; giriş yapmayı dene.',
+ role:{user:'Kullanıcı',admin:'Yönetici',owner:'Sahip'},done:'Yapıldı.',created:'Kayıt',resend:'Doğrulama e-postasını yeniden gönder',resent:'Doğrulama e-postası yeniden gönderildi.',verifyH:'E-postanı doğrula',verifyTo:e=>`${e} adresine bir doğrulama bağlantısı gönderdik.`,verifySteps:['E-postandaki bağlantıya dokun.','Gelmediyse istenmeyen (spam) klasörüne bak.','Doğruladıktan sonra buraya dönüp giriş yap.'],toSignIn:'Giriş yap',show:'Göster',hide:'Gizle',strength:['Çok zayıf','Zayıf','Orta','Güçlü','Çok güçlü'],pwHint:'En az 8 karakter; harf, rakam ve simge karıştır.',noOauth:'Google ve Apple ile giriş şu an kapalı; e-postayla devam edebilirsin.',rPlan:'Üyelik',rAccess:'Erişim',rEnds:'PRO bitişi',rJoined:'Üye olma',rEmail:'E-posta',forever:'Süresiz',secH:'Güvenlik',dangerH:'Tehlikeli bölge',statF:'Ücretsiz',quick:'Hızlı süre',d30:'30 gün',d90:'90 gün',d365:'1 yıl',dInf:'Süresiz',admHint:'Kullanıcıyı e-postayla bul; PRO süresi ver veya kaldır.',
+ e:{invalid_credentials:'E-posta veya şifre hatalı.',email_not_confirmed:'E-postanı henüz doğrulamadın. Gelen kutundaki (istenmeyen klasörü dahil) bağlantıya dokun ya da aşağıdan yeniden gönder.',email_exists:'Bu e-posta ile zaten bir hesap var; giriş yapmayı dene.',user_already_exists:'Bu e-posta ile zaten bir hesap var; giriş yapmayı dene.',
   weak_password:'Şifre çok zayıf; en az 8 karakter kullan.',short:'Şifre en az 8 karakter olmalı.',mismatch:'Şifreler aynı değil.',bad_email:'Geçerli bir e-posta yaz.',need_consent:'Devam etmek için kutuyu işaretle.',
   over_request_rate_limit:'Çok fazla deneme yapıldı; biraz bekleyip yeniden dene.',over_email_send_rate_limit:'Kısa sürede çok fazla e-posta istendi; biraz bekle.',signup_disabled:'Yeni hesap açma şu an kapalı.',same_password:'Yeni şifre eskisiyle aynı olamaz.',
   otp_expired:'Bağlantının süresi dolmuş; yenisini iste.',network:'Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene.',forbidden:'Bu işlem için yetkin yok.',not_found:'Bu e-posta ile kayıtlı kullanıcı bulunamadı.',provider_disabled:'Bu giriş yöntemi henüz etkin değil.',last_owner:'Sahip hesabı uygulamadan silinemez.',generic:'İşlem tamamlanamadı; biraz sonra yeniden dene.'}},
@@ -1698,8 +1709,8 @@ const AU={tr:{title:'Hesap',guest:'İsteğe bağlı',
  what:{free:'You are on the free plan.',pro:'PRO: every feature is unlocked.',admin:'Admin: every feature and user management are unlocked.',owner:'Owner: full access to every feature and to the management tools.'},
  until:d=>`PRO ends on ${d}`,loading:'Loading account…',
  adm:'Management',admStats:(u,p)=>`${u} users, ${p} PRO`,statU:'Users',statP:'PRO',admFind:'User email',find:'Find',days:'PRO length (days; empty = no end)',grant:'Grant PRO',revoke:'Remove PRO',mkAdmin:'Make admin',rmAdmin:'Remove admin',
- role:{user:'User',admin:'Admin',owner:'Owner'},done:'Done.',created:'Joined',rPlan:'Membership',rAccess:'Access',rEnds:'PRO ends',rJoined:'Member since',rEmail:'Email',forever:'No end',secH:'Security',dangerH:'Danger zone',statF:'Free',quick:'Quick length',d30:'30 days',d90:'90 days',d365:'1 year',dInf:'No end',admHint:'Find a user by email; grant or remove PRO.',
- e:{invalid_credentials:'Wrong email or password.',email_not_confirmed:'You have not verified your email yet; tap the link in your inbox.',email_exists:'An account with this email already exists; try signing in.',user_already_exists:'An account with this email already exists; try signing in.',
+ role:{user:'User',admin:'Admin',owner:'Owner'},done:'Done.',created:'Joined',resend:'Resend verification email',resent:'Verification email sent again.',verifyH:'Verify your email',verifyTo:e=>`We sent a verification link to ${e}.`,verifySteps:['Tap the link in the email.','If it is missing, check your spam folder.','After verifying, come back here and sign in.'],toSignIn:'Sign in',show:'Show',hide:'Hide',strength:['Very weak','Weak','Fair','Strong','Very strong'],pwHint:'At least 8 characters; mix letters, numbers and symbols.',noOauth:'Google and Apple sign-in are not available right now; continue with email.',rPlan:'Membership',rAccess:'Access',rEnds:'PRO ends',rJoined:'Member since',rEmail:'Email',forever:'No end',secH:'Security',dangerH:'Danger zone',statF:'Free',quick:'Quick length',d30:'30 days',d90:'90 days',d365:'1 year',dInf:'No end',admHint:'Find a user by email; grant or remove PRO.',
+ e:{invalid_credentials:'Wrong email or password.',email_not_confirmed:'You have not verified your email yet. Tap the link in your inbox (check spam too) or resend it below.',email_exists:'An account with this email already exists; try signing in.',user_already_exists:'An account with this email already exists; try signing in.',
   weak_password:'That password is too weak; use at least 8 characters.',short:'The password must have at least 8 characters.',mismatch:'The passwords do not match.',bad_email:'Enter a valid email.',need_consent:'Tick the box to continue.',
   over_request_rate_limit:'Too many attempts; wait a little and try again.',over_email_send_rate_limit:'Too many emails requested in a short time; wait a little.',signup_disabled:'New sign-ups are closed right now.',same_password:'The new password cannot be the same as the old one.',
   otp_expired:'The link has expired; request a new one.',network:'Could not connect. Check your internet and try again.',forbidden:'You do not have permission for this.',not_found:'No user found with this email.',provider_disabled:'This sign-in method is not enabled yet.',last_owner:'The owner account cannot be deleted from the app.',generic:'Could not complete that; try again in a moment.'}}};
@@ -1711,6 +1722,7 @@ function acctBtn(){const b=$('acct');if(!b)return;const t=Auth.tier(),a=AU[L];b.
 function acctDraw(){
  const a=AU[L],t=Auth.tier(),u=Auth.user,mode=Auth.mode;let h='';
  const fld=(id,label,type,val,ac)=>`<label class="fbL" for="ac_${id}">${label}</label><input id="ac_${id}" name="${id}" type="${type}" autocomplete="${ac}" ${val!=null?`value="${esc(val)}"`:''} ${type==='email'?'autocapitalize="off" autocorrect="off" spellcheck="false"':''}>`;
+ const pwf=(id,label,ac,meter)=>`<label class="fbL" for="ac_${id}">${label}</label><div class="pwWrap"><input id="ac_${id}" name="${id}" type="password" autocomplete="${ac}"><button type="button" class="pwEye" data-ac="eye:${id}" aria-label="${a.show}">${a.show}</button></div>${meter?`<div class="pwMeter" id="pwMeter" aria-live="polite"><i></i><i></i><i></i><i></i><span>${a.pwHint}</span></div>`:''}`;
  const btn=(act,label,cls)=>`<button type="button" data-ac="${act}" class="${cls||''}">${label}</button>`;
  const sub=(act,label,cls)=>`<button type="submit" data-ac="${act}" class="${cls||'prim'}">${label}</button>`;
  const msgs=`${AV.err?`<p class="note acErr" role="alert">${esc(AV.err)}</p>`:''}${AV.info?`<p class="note acOk" role="status">${esc(AV.info)}</p>`:''}`;
@@ -1721,13 +1733,14 @@ function acctDraw(){
   if(mode==='demo')h+=`<p class="note demo">${a.demo}</p>`;
   if(AV.view==='recovery'&&u)h+=`<h3>${a.resetTitle}</h3><p class="note">${a.resetHint}</p><form data-sub="recovery" novalidate>${fld('acPw',a.newPw,'password','','new-password')}<div class="row2">${sub('recovery',a.savePw)}</div></form>${msgs}`;
   else if(!u){
-   if(AV.view==='forgot')h+=`<h3>${a.forgot}</h3><form data-sub="forgot" novalidate>${fld('email',a.email,'email',AV.email,'email')}<div class="row2">${sub('forgot',a.send)}${btn('back',a.back)}</div></form>${msgs}`;
+   if(AV.view==='verify')h+=`<h3>${a.verifyH}</h3><p>${a.verifyTo(`<b>${esc(AV.verifyEmail||'')}</b>`)}</p><ol class="acSteps">${a.verifySteps.map(x=>`<li>${x}</li>`).join('')}</ol>${msgs}<div class="row2 col">${btn('resend',a.resend,'big')}${btn('toSignIn',a.toSignIn,'big prim')}</div>`;
+   else if(AV.view==='forgot')h+=`<h3>${a.forgot}</h3><form data-sub="forgot" novalidate>${fld('email',a.email,'email',AV.email,'email')}<div class="row2">${sub('forgot',a.send)}${btn('back',a.back)}</div></form>${msgs}`;
    else{const up=AV.tab==='up';
     h+=`<p class="note">${a.intro}</p><div class="chips" role="tablist">${btn('tab:in',a.tIn).replace('<button','<button role="tab" aria-pressed="'+!up+'"')}${btn('tab:up',a.tUp).replace('<button','<button role="tab" aria-pressed="'+up+'"')}</div>
-    <form data-sub="${up?'up':'in'}" novalidate>${up?fld('name',a.name,'text',AV.name,'name'):''}${fld('email',a.email,'email',AV.email,'email')}${fld('acPw',a.pw,'password','',up?'new-password':'current-password')}${up?fld('acPw2',a.pw2,'password','','new-password')+consent:''}
+    <form data-sub="${up?'up':'in'}" novalidate>${up?fld('name',a.name,'text',AV.name,'name'):''}${fld('email',a.email,'email',AV.email,'email')}${pwf('acPw',a.pw,up?'new-password':'current-password',up)}${up?pwf('acPw2',a.pw2,'new-password',false)+consent:''}
     <div class="row2">${sub(up?'up':'in',up?a.make:a.go,'prim big')}</div></form>${msgs}
-    ${up?'':`<p class="fbLink">${btn('toForgot',a.forgot,'inl')}</p>`}
-    <p class="note orl">${a.or}</p><div class="row2 col">${btn('oauth:google',a.google,'big')}${btn('oauth:apple',a.apple,'big')}</div>`}}
+    ${AV.unconf&&!up?`<div class="row2">${btn('resend',a.resend,'inl')}</div>`:''}${up?'':`<p class="fbLink">${btn('toForgot',a.forgot,'inl')}</p>`}
+    ${(Auth.ext.google||Auth.ext.apple)?`<p class="note orl">${a.or}</p><div class="row2 col">${Auth.ext.google?btn('oauth:google',a.google,'big'):''}${Auth.ext.apple?btn('oauth:apple',a.apple,'big'):''}</div>`:''}`}}
   else{
    const nm=(u.user_metadata&&u.user_metadata.name)||'',ini=((nm||u.email||'?').trim()[0]||'?').toUpperCase(),dl=d=>new Date(d).toLocaleDateString(L==='tr'?'tr-TR':'en-GB');
    AV.sec=AV.sec||{};
@@ -1751,7 +1764,7 @@ function acctDraw(){
  box.onclick=e=>{const b=e.target.closest('[data-ac]');if(b&&b.type!=='submit')acAct(b.dataset.ac)};
  box.onsubmit=e=>{e.preventDefault();acAct(e.target.dataset.sub)};
  if(!box._tg){box._tg=1;box.addEventListener('toggle',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.k;if(k){AV.sec=AV.sec||{};AV.sec[k]=e.target.open}},true)}
- box.oninput=e=>{const n=e.target.name;if(n==='email'||n==='name')AV[n]=e.target.value;else if(n==='days')AV.days=e.target.value};
+ box.oninput=e=>{const n=e.target.name;if(n==='acPw'){const m=box.querySelector('#pwMeter');if(m){const v=e.target.value;let sc=0;if(v.length>=8)sc++;if(v.length>=12)sc++;if(/[a-z]/.test(v)&&/[A-Z]/.test(v))sc++;if(/\d/.test(v))sc++;if(/[^A-Za-z0-9]/.test(v))sc++;sc=v?Math.max(1,Math.min(4,sc-(v.length<8?1:0))):0;m.dataset.s=sc;m.querySelector('span').textContent=v?a.strength[sc]:a.pwHint}}if(n==='email'||n==='name')AV[n]=e.target.value;else if(n==='days')AV.days=e.target.value};
  if(mode!=='off'&&u&&(t==='owner'||t==='admin')&&AV.stats===null){AV.stats=false;Auth.admin.stats().then(s=>{AV.stats=s;if(cardKey==='acct')acctDraw()}).catch(()=>{AV.stats={users:0,pro:0}})}
 }
 async function acAct(act){
@@ -1765,9 +1778,12 @@ async function acAct(act){
  if(act==='back'){AV.view='main';AV.err='';AV.info='';return acctDraw()}
  if(act.startsWith('oauth:'))return run(()=>Auth.oauth(act.slice(6)));
  if(act==='out')return run(async()=>{await Auth.signOut();AV.stats=null;AV.found=null});
- if(act==='in')return run(async()=>{const e=email(),p=val('acPw');if(!p)throw 'invalid_credentials';await Auth.signIn(e,p);AV.view='main'});
+ if(act==='in')return run(async()=>{const e=email(),p=val('acPw');if(!p)throw 'invalid_credentials';AV.unconf=false;try{await Auth.signIn(e,p)}catch(x){if(x&&x.code==='email_not_confirmed'){AV.unconf=true;AV.verifyEmail=e}throw x}AV.view='main'});
+ if(act.startsWith('eye:')){const el=box.querySelector('[name="'+act.slice(4)+'"]');if(el){const on=el.type==='password';el.type=on?'text':'password';const b=el.parentNode.querySelector('.pwEye');if(b){b.textContent=on?a.hide:a.show;b.setAttribute('aria-label',on?a.hide:a.show)}}return}
+ if(act==='resend')return run(async()=>{const e=AV.verifyEmail||val('email').trim().toLowerCase();if(!acEmail(e))throw 'bad_email';await Auth.resend(e);AV.info=a.resent});
+ if(act==='toSignIn'){AV.view='main';AV.tab='in';AV.err='';AV.info='';return acctDraw()}
  if(act==='up')return run(async()=>{const e=email(),p=val('acPw');pwOk(p,val('acPw2'));if(ACFG.consent&&!box.querySelector('#acAgree').checked)throw 'need_consent';AV.name=val('name').trim().slice(0,60);
-  const r=await Auth.signUp(e,p,AV.name);if(r==='verify'){AV.info=a.verify;AV.tab='in'}});
+  const r=await Auth.signUp(e,p,AV.name);if(r==='verify'){AV.verifyEmail=e;AV.view='verify';AV.tab='in'}});
  if(act==='forgot')return run(async()=>{const e=email();await Auth.recover(e);AV.info=a.resetSent;AV.view='main'});
  if(act==='recovery')return run(async()=>{const p=val('acPw');pwOk(p);await Auth.setPassword(p);AV.view='main';AV.info=a.pwSaved});
  if(act==='pw'){AV.sec=AV.sec||{};AV.sec.pw=true}
@@ -1781,5 +1797,5 @@ async function acAct(act){
   AV.found=act==='grant'?await Auth.admin.setPlan(f.email,'pro',d):act==='revoke'?await Auth.admin.setPlan(f.email,'free',0):await Auth.admin.setRole(f.email,act==='mkAdmin'?'admin':'user');AV.info=a.done;AV.stats=null});
 }
 {const b=$('acct');if(b)b.onclick=acctCard}
-Auth.sub(()=>{acctBtn();if(cardKey==='acct'&&!$('card').hidden)acctDraw()});
-Auth.init().then(f=>{acctBtn();if(f){AV.view=f.view||'main';AV.err=f.err?acMsg('e',f.err):'';AV.info=f.info?AU[L][f.info]:'';acctCard();AV.view=f.view||'main';AV.err=f.err?acMsg('e',f.err):'';AV.info=f.info?AU[L][f.info]:'';acctDraw()}});
+Auth.sub(()=>{acctBtn();try{if(!Auth.can('year',year))set(ACFG.freeYears[0]||1453)}catch(e){}if(cardKey==='acct'&&!$('card').hidden)acctDraw()});
+Auth.init().then(f=>{acctBtn();try{if(!Auth.can('year',year))set(ACFG.freeYears[0]||1453)}catch(e){}if(f){AV.view=f.view||'main';AV.err=f.err?acMsg('e',f.err):'';AV.info=f.info?AU[L][f.info]:'';acctCard();AV.view=f.view||'main';AV.err=f.err?acMsg('e',f.err):'';AV.info=f.info?AU[L][f.info]:'';acctDraw()}});

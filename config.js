@@ -6,11 +6,11 @@ window.ATLAS_CFG={
  url:'https://smrqcmvhcuyqafojxosc.supabase.co',
  key:'sb_publishable_1xr1Olprbag5pt6BQiDpKQ_znImoaUd',
  demo:false,             // gerçek hesaplar
- gating:false,           // true olunca ücretsiz plan freeYears ile sınırlanır (3. adım)
+ gating:true,            // true: ücretsiz plan ve misafir yalnızca freeYears yıllarını açar
  freeYears:[1453],
  freeFeatures:[],
  redirect:'',            // boşsa sayfanın kendi adresi; Supabase > Authentication > URL Configuration içinde izinli olmalı
  consent:true,           // kayıtta gizlilik/koşul onay kutusu
- privacyUrl:'',          // yayından önce doldurulacak
- termsUrl:''             // yayından önce doldurulacak
+ privacyUrl:'gizlilik.html',
+ termsUrl:'kosullar.html'
 };
