@@ -836,13 +836,14 @@ async function yearCard(){
  al.all=[...alive.filter(p=>y-p.b>=15),...alive.filter(p=>y-p.b<15)];
  if(alive.length)sec.al=true;
  if(woRows.length||rec?.w?.t&&L==='tr'||atYear(D?.pop,y,1))sec.wo=woRows;
- const keys=['w','a','p','e','c','o','ev','d','x','al','wo'].filter(k=>sec[k]);
+ const keys=['w','a','p','e','c','o','ev','d','x','al'].filter(k=>sec[k]);
  const cur=keys.includes(yTab)?yTab:keys[0];
  const near=rec?[]:[[...list].reverse().find(v=>v<y),list.find(v=>v>y)].filter(v=>v!=null);
  fill(`${fmt(y)} ${t.inYear}`,ERAS.filter(e=>e.a<=y).pop()?.n[L]||'',
   `${rec?'':`<p class="note">${failed?t.yFail:t.noRec}</p><p class="chips">${near.map(v=>`<button data-quick="${v}">${t.nearest}: ${yr(v)}</button>`).join('')}</p>`}
+  ${sec.wo?`<div class="yWorld">${worldHTML(y,rec,woRows,D)}</div>`:''}
   <div class="tabs" role="tablist">${keys.map(k=>`<button class="tab" role="tab" data-tab="${k}" aria-pressed="${k===cur}" aria-selected="${k===cur}" style="--c:${TAB_C[k]}">${gsvg(TAB_EM[k])}${t.cat[k]}${k==='wo'?'':`<span class="n">${k==='al'?num(alive.length):sec[k].length}</span>`}</button>`).join('')}</div>
-  ${cur==='wo'?worldHTML(y,rec,woRows,D):cur==='al'?`<p class="note">${t.alNote(num(alive.length),num(alive.filter(p=>y-p.b<15).length),fmt(y))}</p><input id="alq" type="search" placeholder="${t.alFind}" value="${esc(al.q)}"><div id="alBox">${aliveList()}</div><p class="note src">${ZT[L].srcAlive}</p>`:`<ul>${cur?sec[cur].join(''):`<li>${t.none}</li>`}</ul>${secX[cur]?.length?`<details class="evx"><summary>${L==='tr'?'Konumu belirsiz':'Location unknown'} (${secX[cur].length})</summary><ul>${secX[cur].join('')}</ul></details>`:''}${rec?noteSrc(rec):''}`}`)
+  ${cur==='al'?`<p class="note">${t.alNote(num(alive.length),num(alive.filter(p=>y-p.b<15).length),fmt(y))}</p><input id="alq" type="search" placeholder="${t.alFind}" value="${esc(al.q)}"><div id="alBox">${aliveList()}</div><p class="note src">${ZT[L].srcAlive}</p>`:`<ul>${cur?sec[cur].join(''):`<li>${t.none}</li>`}</ul>${secX[cur]?.length?`<details class="evx"><summary>${L==='tr'?'Konumu belirsiz':'Location unknown'} (${secX[cur].length})</summary><ul>${secX[cur].join('')}</ul></details>`:''}${rec?noteSrc(rec):''}`}`)
  const on=$('cardBody').querySelector('.tab[aria-pressed=true]');if(on){const b=on.parentNode;b.scrollLeft=Math.max(0,on.offsetLeft-b.clientWidth/2+on.offsetWidth/2)}
  const inp=$('alq');pfTick($('cardBody'));if(inp)inp.oninput=()=>{al.q=inp.value;al.n=40;$('alBox').innerHTML=aliveList();pfTick($('alBox'))}}
 const showYear=()=>{selected=null;person=null;openCard('year',yearCard)};
