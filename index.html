@@ -303,6 +303,10 @@ body.cardOpen #tools{opacity:1;pointer-events:auto;transform:none}
 .tb.ini.hasFace{background:none;padding:0}.tb.ini canvas.face{width:100%;height:100%;border-radius:50%;display:block}
 #wpop{position:fixed;left:max(10px,env(safe-area-inset-left,0px));bottom:calc((var(--dock,160px) + var(--dockB)) + 14px);z-index:5;font-size:12px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 10px;box-shadow:0 1px 4px rgba(0,0,0,.12);pointer-events:auto}#wpop .wl{color:var(--mute)}#wpop i{color:var(--mute);font-style:normal;font-size:11px}#cardSub .sl{display:block}#cardSub .sl b{font-weight:600;color:var(--fg)}
 #cardSub .sl button.inl{font:inherit!important;font-size:inherit!important;font-weight:600;display:inline-flex!important;flex-direction:row!important;align-items:center;gap:3px;width:auto!important;height:auto!important;min-height:0!important;padding:0!important;margin:0!important;background:none!important;border:0!important;color:var(--accent);cursor:pointer;vertical-align:baseline;line-height:1.45}#cardSub .sl button.inl svg{width:12px;height:12px;vertical-align:-1px}#cardSub .sl{line-height:1.45}
+#cardSub{display:block;padding:8px 0 6px}#cardSub:empty{display:none}
+#card{border:1.5px solid #CDBFA6!important;box-shadow:0 0 0 4px rgba(181,72,58,.07),0 10px 28px rgba(31,42,46,.16)!important}
+#cardHead{box-shadow:-20px 0 0 var(--panel),20px 0 0 var(--panel);padding-bottom:10px!important}
+#cardHead::after{content:"";position:absolute;left:-20px;right:-20px;bottom:0;height:1px;background:#D9CDB6;box-shadow:0 5px 9px -2px rgba(31,42,46,.14)}
 </style>
 <div id="boot" role="status"><svg class="globe" viewBox="0 0 200 200" aria-hidden="true"><circle class="orb" cx="100" cy="100" r="92"/><g class="spin"><circle class="sph" cx="100" cy="100" r="70"/>
 <ellipse class="mer" cx="100" cy="100" rx="70" ry="70"><animate attributeName="rx" values="70;0;70" dur="6s" repeatCount="indefinite"/></ellipse>
@@ -324,7 +328,7 @@ body.cardOpen #tools{opacity:1;pointer-events:auto;transform:none}
 </div>
 <div id="picker" hidden><div class="glass" role="dialog" aria-modal="true"><div class="pickHead"><button id="pickX"></button><b id="pickTitle"></b><button id="pickOk"></button></div>
  <div class="wheels"><div id="wEra" class="wheel"></div><div id="wCen" class="wheel"></div><div id="wYear" class="wheel"></div></div></div></div>
-<section id="card" class="glass" hidden><div id="cardHead"><div><h2 id="cardTitle"></h2><span id="cardSub" class="note"></span></div><span class="headBtns"><button id="cardGo" hidden></button><button id="cardX"></button></span></div><div id="cardBody"></div></section>
+<section id="card" class="glass" hidden><div id="cardHead"><div><h2 id="cardTitle"></h2></div><span class="headBtns"><button id="cardGo" hidden></button><button id="cardX"></button></span></div><span id="cardSub" class="note"></span><div id="cardBody"></div></section>
 <script src="data.js"></script><script src="data2.js"></script><script src="people.js"></script><script src="people2.js"></script><script src="extra.js"></script><script src="names.js"></script><script src="verified.js"></script><script src="sites_info.js"></script><script src="borders_check.js"></script><script src="config.js"></script><script src="app.js"></script>
 
 </body>

@@ -769,8 +769,8 @@ function polRows(o,y){if(!o)return'';const z=ZT[L],r=(k,v)=>v?`<div><dt>${k}</dt
  const cap=pickAt(o.c,y).map(v=>v[4]!=null?`<button class="inl" data-go="xy" data-id="${v[4]},${v[5]},0">${esc(labOf(v))}${ico('map-pin')}</button>`:esc(labOf(v))).join('');
  let pop='';if(o.n?.length){const n=o.n.reduce((a,b)=>Math.abs(b[0]-y)<Math.abs(a[0]-y)?b:a);if(Math.abs(n[0]-y)<=30)pop=`${big(n[1])} (${yr(n[0])})`}
  return r(z.popN,pop)}
-function polSub(sub,o,y){if(!o)return sub;const z=ZT[L],names=list=>pickAt(list,y).map(v=>esc(labOf(v))).join(', ');
- const cap=pickAt(o.c,y).map(v=>v[4]!=null?`<button class="inl" data-go="xy" data-id="${v[4]},${v[5]},0">${esc(labOf(v))}${ico('map-pin')}</button>`:esc(labOf(v))).join('');
+function polSub(sub,o,y){if(!o)return sub;const z=ZT[L],CF=s=>s?s.charAt(0).toLocaleUpperCase(L==='tr'?'tr':'en')+s.slice(1):s,names=list=>pickAt(list,y).map(v=>esc(CF(labOf(v)))).join(', ');
+ const cap=pickAt(o.c,y).map(v=>v[4]!=null?`<button class="inl" data-go="xy" data-id="${v[4]},${v[5]},0">${esc(CF(labOf(v)))}${ico('map-pin')}</button>`:esc(CF(labOf(v)))).join(', ');
  const ln=(k,v)=>v?`<span class="sl"><b>${k}:</b> ${v}</span>`:'';
  const f=ln(z.cap,cap)+ln(z.lang,names(o.l))+ln(z.gov,names(o.g))+ln(z.cur,names(o.m))+ln(z.rel,names(o.r));
  return f?`${sub?`<span class="sl">${esc(sub)}</span>`:''}${f}`:sub}
