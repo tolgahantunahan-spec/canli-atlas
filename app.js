@@ -798,8 +798,10 @@ function polSub(sub,o,y){if(!o)return sub;const z=ZT[L],CF=s=>s?s.charAt(0).toLo
 // olay araması (w/ara.json: [yıl, İngilizce ad, Türkçe ad, tür, Vikipedi başlığı])
 let araP=null,ARA=null;
 const araLoad=()=>araP??=getJSON('w/ara.json').then(a=>{ARA=a;if(cardKey==='search')results();return a}).catch(()=>{araP=null;return[]});
-function evResults(q){if(!ARA){araLoad();return''}const out=[];
- for(let i=0;i<ARA.length&&out.length<12;i++){const r=ARA[i];if(((r.f??={})[L]??=fold(r[1]+' '+r[2])).includes(q))out.push(i)}
+var evLocked=0;
+function freeSpan(){try{if(!(window.ATLAS_CFG&&ATLAS_CFG.gating))return null;const ys=ATLAS_CFG.freeYears||[1453];if(Auth.can('year',ys[0]+1)&&Auth.can('year',-3000))return null;return (a,b)=>ys.some(y=>y>=a&&y<=(b==null?a:b))}catch(e){return null}}
+function evResults(q){if(!ARA){araLoad();return''}const out=[];const fr=freeSpan();evLocked=0;
+ for(let i=0;i<ARA.length&&out.length<12;i++){const r=ARA[i];if(((r.f??={})[L]??=fold(r[1]+' '+r[2])).includes(q)){if(fr&&!fr(r[0],r[0])){evLocked++;continue}out.push(i)}}
  return out.map(i=>{const r=ARA[i],nm=L==='tr'&&r[2]?r[2]:r[1];return `<li class="row2">${lead(0,0,r[3]==='wo'?'Cityscape':eventEmoji(r[3],r[1]))}<div><button class="link" data-evq="${i}">${esc(nm)}</button><span class="note">${fmt(r[0])} · ${T[L].cat[r[3]]}</span></div></li>`}).join('')}
 async function openEvq(i){const r=ARA?.[i];if(!r)return;stop();set(r[0]);
  const {rec}=await yearData(r[0]).catch(()=>({rec:null}));const at=rec?rec[1].findIndex(v=>v.w?v[3]===r[1]||v[3].startsWith(r[1]+' ')||(r[4]&&v[4]===r[4]):r[4]&&v.art===r[4]):-1;
@@ -987,10 +989,15 @@ function histHTML(){const t=T[L];
  return rows?`<div class="histHead"><b>${t.recentQ}</b><button data-hclear>${t.clearHist}</button></div><ul>${rows}</ul>`:''}
 function results(){const q=fold(query.trim()),t=T[L];
  if(!q){$('res').innerHTML=histHTML();return}
+ let lockedN=0;const fr=freeSpan();
  let pols=pol?Object.keys(pol).filter(n=>fold(n+' '+trName(n)).includes(q)):[];
+ if(fr){pols=pols.filter(n=>{const m=DATES[n]?[DATES[n][0],DATES[n][1]]:pol[n]?[pol[n][0],pol[n][1]>=2024?NOW:pol[n][1]]:null;if(!m||fr(m[0],m[1]))return true;lockedN++;return false})}
  pols=pols.filter(n=>!(extraByName[n]&&pols.includes(extraByName[n][9]))).sort((a,b)=>pol[b][5]-pol[a][5]).slice(0,10);
- const ppl=PEOPLE.filter(p=>((p.f??={})[L]??=fold(p.n.tr+' '+p.n.en)).includes(q)).slice(0,20),evs=q.length>2?evResults(q):'';
- $('res').innerHTML=`<ul>${pols.map(polRow).join('')}${evs}${ppl.map(p=>`<li class="row2">${lead(0,0,personEmoji(p))}<div><button class="link" data-p="${p.i}">${esc(p.n[L])}</button><span class="note">${t.cats[p.cat]} · ${life(p)}</span></div>${goP(p)}</li>`).join('')||(pols.length||evs?'':`<li>${t.empty}<br><button class="inl" data-fb="ev">${FB[L].notFound}</button></li>`)}</ul>`}
+ let ppl=PEOPLE.filter(p=>((p.f??={})[L]??=fold(p.n.tr+' '+p.n.en)).includes(q));
+ if(fr)ppl=ppl.filter(p=>{if(fr(p.b,p.d==null?p.b:p.d))return true;lockedN++;return false});ppl=ppl.slice(0,20);
+ const evs=q.length>2?evResults(q):'';
+ const lockRow=fr&&(lockedN||evLocked)?`<li class="proRow"><b>PRO</b> ${L==='tr'?'Diğer dönemlerdeki sonuçlar yalnızca PRO üyelere açık.':'Results from other periods are for PRO members.'} <button class="inl" data-gate="1">${L==='tr'?'PRO’ya geç':'Go PRO'}</button></li>`:'';
+ $('res').innerHTML=`<ul>${lockRow}${pols.map(polRow).join('')}${evs}${ppl.map(p=>`<li class="row2">${lead(0,0,personEmoji(p))}<div><button class="link" data-p="${p.i}">${esc(p.n[L])}</button><span class="note">${t.cats[p.cat]} · ${life(p)}</span></div>${goP(p)}</li>`).join('')||(pols.length||evs||lockRow?'':`<li>${t.empty}<br><button class="inl" data-fb="ev">${FB[L].notFound}</button></li>`)}</ul>`}
 function searchCard(){selected=null;person=null;query='';openCard('search',()=>{fill(T[L].find,'',`<input id="q" type="search" placeholder="${T[L].search}"><div id="res"></div>`);$('q').value=query;$('q').oninput=e=>{query=e.target.value;results()};$('q').onkeydown=e=>{if(e.key==='Enter'&&query.trim().length>1){remember('q',query.trim());e.target.blur()}};results()});$('q').focus()}
 // bu dinleyici genel tıklama işleyicisinden önce çalışır
 $('cardBody').addEventListener('click',e=>{const b=cardKey==='search'&&e.target.closest('#res button');if(!b)return;const d=b.dataset;
