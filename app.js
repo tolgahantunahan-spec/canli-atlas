@@ -729,6 +729,7 @@ const aCache={};
 const aDone={};
 const aPart=(l,k)=>aCache[l+k]??=getJSON(`a/${l}${k}.json`).then(v=>{aDone[l+k]=1;return v}).catch(()=>{delete aCache[l+k];aDone[l+k]=1;return{}});
 // Makale parçaları büyük (1 MB+): yüklü değilse kart makalesiz hemen açılır, parça gelince kart yenilenir
+const aLoading=title=>{if(!title)return false;const k=hash(title)%20,l2=L==='tr'?'tr':'en';return !(aDone['en'+k]&&aDone[l2+k])};
 function articleFast(title){if(!title)return Promise.resolve(null);const k=hash(title)%20,l2=L==='tr'?'tr':'en';
  if(aDone['en'+k]&&aDone[l2+k])return article(title);
  const key=cardKey,l=L;article(title).then(()=>{if(cardKey===key&&l===L&&cardFn)cardFn()}).catch(()=>{});return Promise.resolve(null)}
@@ -889,11 +890,12 @@ function initials(name){const w=name.replace(/\(.*?\)/g,'').split(/[\s-]+/).filt
  if(!w.length)return name.trim().charAt(0).toLocaleUpperCase(L);return (w[0].charAt(0)+(w.length>1?w[w.length-1].charAt(0):'')).toLocaleUpperCase(L)}
 function portCredit(p){const e=PORT[p.n.en];if(!e)return'';
  return `<p class="note src">${L==='tr'?'Portre':'Portrait'}: <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(e[2].replace(/ /g,'_'))}" target="_blank" rel="noopener">Wikimedia Commons</a> · ${e[3]==='CC0'?'CC0':L==='tr'?'Kamu malı':'Public domain'}</p>`}
+let pRun=0;
 function infoPerson(p){selected=null;person=p.x==null?null:p;shownPerson=p;
- openCard('person',async()=>{const d=p.detail,l=L,[f,all,pd]=await Promise.all([facts(p.n.en),bios(l),pDetail(p.n.en)]),art=await articleFast(pd?.ar||p.n.en),bio=art?'':all[p.n.en],line=art||bio||p.cur||d?'':await shortLine(l,p.n.en);if(cardKey!=='person'||shownPerson!==p||l!==L)return;
+ openCard('person',async()=>{const my=++pRun,d=p.detail,l=L,[f,all,pd]=await Promise.all([facts(p.n.en),bios(l),pDetail(p.n.en)]),art=await articleFast(pd?.ar||p.n.en),bio=art?'':all[p.n.en],line=art||bio||p.cur||d?'':await shortLine(l,p.n.en);if(my!==pRun||cardKey!=='person'||shownPerson!==p||l!==L)return;
   const link=!p.cur&&L==='en'?srcA('https://en.wikipedia.org/wiki/'+encodeURIComponent(p.link),T[L].src):wiki(p.n[L]);
   fill(p.n[L],`${T[L].cats[p.cat]} · ${life(p)}`,personStatus(p)+portCredit(p)+`<p class="note src">${ZT[L].srcPerson}</p>`+(bio?`<p class="bio">${esc(bio)}</p><p class="note src">${bioNote[L]}</p>`:'')+(d?`<ul>${d[L].map(x=>`<li>${x}</li>`).join('')}</ul><p class="note src">${T[L].checked}: ${d.src.map(([t,u])=>srcA(u,t)).join(' · ')}</p>`
-   :`${p.cur&&!bio&&!art?`<p>${esc(p.t[L])}</p>`:''}${line?`<p class="bio">${esc(line)}</p>`:''}${art||bio||line||p.cur||f.d||f.w||pdesc(p)?'':brief(p.n.en,`person, ${life(p)}, field: ${T.en.cats[p.cat]}`)}${factsHTML(art||bio||line||L==='tr'&&(p.cur||pdesc(p))?{...f,d:'',w:''}:f,year)}${!art&&!p.cur&&pdesc(p)&&!(line&&/Doğum yeri|Born in/.test(line))?`<p class="note">${esc(pdesc(p))}</p>`:''}${personMoreHTML(pd)}${artFold(art,!bio&&!d||!!art)}<p class="src">${link}</p>`),{ini:initials(p.n[L]),c:CAT_C[p.cat]||CAT_C.O,p});
+   :`${p.cur&&!bio&&!art?`<p>${esc(p.t[L])}</p>`:''}${line?`<p class="bio">${esc(line)}</p>`:''}${!art&&!bio&&!line&&!p.cur&&!d&&!f.d&&!f.w&&!pdesc(p)&&aLoading(pd?.ar||p.n.en)?`<p class="note">${L==='tr'?'Bilgi yükleniyor…':'Loading…'}</p>`:''}${art||bio||line||p.cur||f.d||f.w||pdesc(p)?'':brief(p.n.en,`person, ${life(p)}, field: ${T.en.cats[p.cat]}`)}${factsHTML(art||bio||line||L==='tr'&&(p.cur||pdesc(p))?{...f,d:'',w:''}:f,year)}${!art&&!p.cur&&pdesc(p)&&!(line&&/Doğum yeri|Born in/.test(line))?`<p class="note">${esc(pdesc(p))}</p>`:''}${personMoreHTML(pd)}${artFold(art,!bio&&!d||!!art)}<p class="src">${link}</p>`),{ini:initials(p.n[L]),c:CAT_C[p.cat]||CAT_C.O,p});
   const w=whereP(p);setGo(w&&(()=>showSpot(w[0],w[1],8,person===p?'':p.n[L])),w&&w[2])})}
 var SIMG=null;const simgP=()=>SIMG?Promise.resolve(SIMG):getJSON('sites_img.json').then(j=>SIMG=j).catch(()=>SIMG={});
 const siteFig=t=>{const m=SIMG&&SIMG[t.n.en];if(!m)return'';const au=(m.a||'').replace(/[<>]/g,'').slice(0,60);return `<figure class="siteFig"><img src="s/${m.i}.webp" alt="${esc(t.n[L])}" loading="lazy" decoding="async"></figure><p class="note src">${L==='tr'?'Görsel':'Image'}: <a href="${esc(m.p)}" target="_blank" rel="noopener">Wikimedia Commons</a> · ${esc(m.l||'')}${au?` · ${esc(au)}`:''}</p>`};
