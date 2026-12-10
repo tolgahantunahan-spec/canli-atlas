@@ -773,7 +773,7 @@ function polSub(sub,o,y){if(!o)return sub;const z=ZT[L],CF=s=>s?s.charAt(0).toLo
  const cap=pickAt(o.c,y).map(v=>v[4]!=null?`<button class="inl" data-go="xy" data-id="${v[4]},${v[5]},0">${esc(CF(labOf(v)))}${ico('map-pin')}</button>`:esc(CF(labOf(v)))).join(', ');
  const ln=(k,v)=>v?`<span class="sl"><b>${k}:</b> ${v}</span>`:'';
  const f=ln(z.cap,cap)+ln(z.lang,names(o.l))+ln(z.gov,names(o.g))+ln(z.cur,names(o.m))+ln(z.rel,names(o.r));
- return f?`${sub?`<span class="sl">${esc(sub)}</span>`:''}${f}`:sub}
+ const m_=sub&&sub.match(/^([^:]{2,24}): (.+)$/);return f?`${sub?(m_?ln(esc(m_[1]),esc(m_[2])):`<span class="sl">${esc(sub)}</span>`):''}${f}`:sub}
 // olay araması (w/ara.json: [yıl, İngilizce ad, Türkçe ad, tür, Vikipedi başlığı])
 let araP=null,ARA=null;
 const araLoad=()=>araP??=getJSON('w/ara.json').then(a=>{ARA=a;if(cardKey==='search')results();return a}).catch(()=>{araP=null;return[]});
