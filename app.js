@@ -698,11 +698,11 @@ function noteHTML(y,rec,i){const v=rec[1][i],[,m,d,text]=v;
  return `<li class="row2">${lead(m,d,rowEmoji(v))}<div>${body}${spanNote(y,v)}</div>${noteGo(v)}</li>`}
 const noteAt=v=>v[5]!=null?[v[5],v[6],0]:v.w?null:(r=>r?[...r,1]:null)(roughAt(v[3],v[0]==='d'||v[0]==='x'));
 const noteGo=v=>{const a=noteAt(v);return a?goBtn('xy',a.join(','),a[2]):''};
-const noteSrc=rec=>`<p class="note src">${rec[0]?`${T[L].quoted} ${srcA('https://en.wikipedia.org/w/index.php?oldid='+Number(rec[0]),T[L].thatRev)} (CC BY-SA 4.0).${L==='tr'?' '+T[L].machine+' '+srcA('https://tr.wikipedia.org/wiki/'+encodeURIComponent(year<0?'MÖ_'+(-year):String(year)),'Türkçe Vikipedi’de bu yıl'):''} `:''}${rec.w?.e?ZT[L].wdSrc:''}</p>`;
+const noteSrc=rec=>`<p class="note src">${rec[0]?`${T[L].quoted} ${srcA('https://en.wikipedia.org/w/index.php?oldid='+Number(rec[0]),T[L].thatRev)} (CC BY-SA 4.0).${L==='tr'?' '+T[L].machine+' '+srcA('https://tr.wikipedia.org/wiki/'+encodeURIComponent(year<0?'MÖ_'+(-year):String(year)),'Türkçe Vikipedi’de bu yıl'):''} `:''}${rec.w?.e?ZT[L].wdSrc:''} ${ZT[L].srcOrder}</p>`;
 
 // ---- zenginleştirme: Vikipedi özetleri, kişi ve devlet ayrıntıları, Dünya sayfası
 const ZT={
- tr:{moreInfo:'Detaylı bilgi için tıklayın',areaOf:n=>`${n} çevresi`,wo:'Dünya',wdSrc:'Adı kalın yazılan olaylar: Wikidata (CC0); Türkçe adı olmayanların bir bölümü İngilizce addan kalıpla türetildi (ör. “Battle of X” → “X Muharebesi”).',
+ tr:{srcPerson:'Kişi kaydı (ad, yaşam yılları, doğum yeri, alan, harita konumu) ve bilgi satırları (eserler, ödüller, görevler, eğitim): Wikidata (CC0). Özet metni: Vikipedi (CC BY-SA 4.0); Vikipedi maddesi bulunamazsa atlasa özel, yapay zekâ destekli kısa özet gösterilir.',srcPolity:'Başkent, dil, yönetim biçimi, para birimi ve din: Wikidata (CC0). Yüzölçümü: haritadaki sınırdan hesaplanan yaklaşık değerdir. Sınırlar: Cliopatria (CC BY 4.0). Bayraklar: Wikimedia Commons (kamu malı veya CC0); bayrağı bulunamayan devletlerde harita renginde simgesel işaret gösterilir.',srcSite:'Yer ve olay bilgileri: Wikidata (CC0); özet metni: Vikipedi (CC BY-SA 4.0).',srcOrder:'Olay sıralaması: İngilizce Vikipedi maddesinin kaç dilde bulunduğuna göre (Wikidata, CC0). Haritadaki konumlar yaklaşıktır. Kartta yalnızca haritada konumu olan olaylar sayılır; konumu olmayanlar “Konumu belirsiz” bölümündedir.',srcAlive:'Kişi kayıtları (yaşam yılları, alan, konum): Wikidata (CC0). Portreler: Wikimedia Commons (kamu malı veya CC0).',moreInfo:'Detaylı bilgi için tıklayın',areaOf:n=>`${n} çevresi`,wo:'Dünya',wdSrc:'Adı kalın yazılan olaylar: Wikidata (CC0); Türkçe adı olmayanların bir bölümü İngilizce addan kalıpla türetildi (ör. “Battle of X” → “X Muharebesi”).',
   artH:'Vikipedi özeti',artTr:t=>`Türkçe Vikipedi, “${t}” maddesinin giriş bölümü (CC BY-SA 4.0); kısaltıldı.`,artEn:t=>`İngilizce Vikipedi, “${t}” maddesinin giriş bölümü (CC BY-SA 4.0); kısaltıldı.`,
   noTrArt:'Bu konunun Türkçe Vikipedi maddesi uygulamada yok; İngilizce maddenin girişi gösteriliyor.',noArt:'Bu konu için uygulamada özet yok.',back:'Önceki karta dön',
   pop:'Dünya nüfusu',le:'Ortalama yaşam süresi',leU:n=>`${n} yıl`,est:'tahmin',popSrc:s=>`Kaynak: Our World in Data (CC BY 4.0)${s?'; '+s:''}. Ara yıllar komşu tahminlerden hesaplandı.`,
@@ -710,7 +710,7 @@ const ZT={
   noWo:'Bu yıl için ek dünya verisi yok.',details:'Ayrıntılar',wdNote:'Kaynak: Wikidata (CC0).',
   f:'Alanı',m:'Akımı',e:'Eğitimi',t:'Hocaları',s:'Öğrencileri',p:'Görevleri',w:'Eserleri',a:'Ödülleri',
   cap:'Başkent',gov:'Yönetim',rel:'Din',cur:'Para birimi',lang:'Dil',popN:'Nüfus',mil:'milyon',bil:'milyar',evH:'Olaylar',evNote:'Wikidata olayları'},
- en:{moreInfo:'Click for details',areaOf:n=>`${n} area`,wo:'World',wdSrc:'Events in bold: Wikidata (CC0).',
+ en:{srcPerson:'Person record (name, life years, birthplace, field, map position) and fact rows (works, awards, offices, education): Wikidata (CC0). Summary text: Wikipedia (CC BY-SA 4.0); if no Wikipedia article is found, a short AI-assisted summary written for the atlas is shown.',srcPolity:'Capital, language, government, currency and religion: Wikidata (CC0). Area: approximate, calculated from the border on the map. Borders: Cliopatria (CC BY 4.0). Flags: Wikimedia Commons (public domain or CC0); states with no flag found show a symbolic mark in the map colour.',srcSite:'Place and event details: Wikidata (CC0); summary text: Wikipedia (CC BY-SA 4.0).',srcOrder:'Event order: by the number of languages the English Wikipedia article exists in (Wikidata, CC0). Map positions are approximate. The card counts only events that have a place on the map; the others are under “Location unknown”.',srcAlive:'Person records (life years, field, position): Wikidata (CC0). Portraits: Wikimedia Commons (public domain or CC0).',moreInfo:'Click for details',areaOf:n=>`${n} area`,wo:'World',wdSrc:'Events in bold: Wikidata (CC0).',
   artH:'Wikipedia summary',artTr:t=>`Turkish Wikipedia, lead section of “${t}” (CC BY-SA 4.0); shortened.`,artEn:t=>`English Wikipedia, lead section of “${t}” (CC BY-SA 4.0); shortened.`,
   noTrArt:'',noArt:'No summary for this topic in the app.',back:'Back to previous card',
   pop:'World population',le:'Average life expectancy',leU:n=>`${n} years`,est:'estimate',popSrc:s=>`Source: Our World in Data (CC BY 4.0)${s?'; '+s:''}. In-between years are calculated from neighbouring estimates.`,
@@ -753,7 +753,7 @@ function atYear(arr,y,geo){if(!arr?.length)return null;if(y<arr[0][0]-5||y>arr[a
  const [y0,a]=arr[i-1],[y1,b]=arr[i],t=(y-y0)/(y1-y0);return{v:geo&&a>0&&b>0?a*Math.pow(b/a,t):a+(b-a)*t,y,est:1}}
 function worldHTML(y,rec,rows,D){const z=ZT[L],t=T[L];let h='';
  const p=atYear(D?.pop,y,1),le=atYear(D?.le,y,0);
- if(le)h+=`<dl class="facts">${le?`<div><dt>${z.le}</dt><dd>${le.est?'≈ ':''}${z.leU(le.v.toLocaleString(L,{maximumFractionDigits:1}))}${le.y!==y?` (${yr(le.y)})`:''}</dd></div>`:''}</dl><p class="note src">${z.popSrc(esc([D.popSrc,D.leSrc].filter(Boolean).join('; ')))}</p>`;
+ if(p||le)h+=(le?`<dl class="facts">${le?`<div><dt>${z.le}</dt><dd>${le.est?'≈ ':''}${z.leU(le.v.toLocaleString(L,{maximumFractionDigits:1}))}${le.y!==y?` (${yr(le.y)})`:''}</dd></div>`:''}</dl>`:'')+`<p class="note src">${z.popSrc(esc([D.popSrc,D.leSrc].filter(Boolean).join('; ')))}</p>`;
  const disc=rows.filter(o=>!String(o.v[8]||'').includes('s')),city=rows.filter(o=>String(o.v[8]||'').includes('s'));
  if(disc.length)h+=`<h3>${z.disc}</h3><ul>${disc.map(o=>noteHTML(y,rec,o.i)).join('')}</ul>`;
  if(city.length)h+=`<h3>${z.found}</h3><ul>${city.map(o=>noteHTML(y,rec,o.i)).join('')}</ul>`;
@@ -835,7 +835,7 @@ async function yearCard(){
  fill(`${fmt(y)} ${t.inYear}`,ERAS.filter(e=>e.a<=y).pop()?.n[L]||'',
   `${rec?'':`<p class="note">${failed?t.yFail:t.noRec}</p><p class="chips">${near.map(v=>`<button data-quick="${v}">${t.nearest}: ${yr(v)}</button>`).join('')}</p>`}
   <div class="tabs" role="tablist">${keys.map(k=>`<button class="tab" role="tab" data-tab="${k}" aria-pressed="${k===cur}" aria-selected="${k===cur}" style="--c:${TAB_C[k]}">${gsvg(TAB_EM[k])}${t.cat[k]}${k==='wo'?'':`<span class="n">${k==='al'?num(alive.length):sec[k].length}</span>`}</button>`).join('')}</div>
-  ${cur==='wo'?worldHTML(y,rec,woRows,D):cur==='al'?`<p class="note">${t.alNote(num(alive.length),num(alive.filter(p=>y-p.b<15).length),fmt(y))}</p><input id="alq" type="search" placeholder="${t.alFind}" value="${esc(al.q)}"><div id="alBox">${aliveList()}</div>`:`<ul>${cur?sec[cur].join(''):`<li>${t.none}</li>`}</ul>${secX[cur]?.length?`<details class="evx"><summary>${L==='tr'?'Konumu belirsiz':'Location unknown'} (${secX[cur].length})</summary><ul>${secX[cur].join('')}</ul></details>`:''}${rec?noteSrc(rec):''}`}`)
+  ${cur==='wo'?worldHTML(y,rec,woRows,D):cur==='al'?`<p class="note">${t.alNote(num(alive.length),num(alive.filter(p=>y-p.b<15).length),fmt(y))}</p><input id="alq" type="search" placeholder="${t.alFind}" value="${esc(al.q)}"><div id="alBox">${aliveList()}</div><p class="note src">${ZT[L].srcAlive}</p>`:`<ul>${cur?sec[cur].join(''):`<li>${t.none}</li>`}</ul>${secX[cur]?.length?`<details class="evx"><summary>${L==='tr'?'Konumu belirsiz':'Location unknown'} (${secX[cur].length})</summary><ul>${secX[cur].join('')}</ul></details>`:''}${rec?noteSrc(rec):''}`}`)
  const on=$('cardBody').querySelector('.tab[aria-pressed=true]');if(on){const b=on.parentNode;b.scrollLeft=Math.max(0,on.offsetLeft-b.clientWidth/2+on.offsetWidth/2)}
  const inp=$('alq');pfTick($('cardBody'));if(inp)inp.oninput=()=>{al.q=inp.value;al.n=40;$('alBox').innerHTML=aliveList();pfTick($('alBox'))}}
 const showYear=()=>{selected=null;person=null;openCard('year',yearCard)};
@@ -881,17 +881,17 @@ const CAT_C={L:'#6a4bc4',M:'#c0392b',B:'#2575b8',F:'#2f6f8f',S:'#a3326b',E:'#8a5
 function initials(name){const w=name.replace(/\(.*?\)/g,'').split(/[\s-]+/).filter(x=>x&&!/^[IVXLC]+\.?$/.test(x)&&!/^(of|the|de|da|di|von|van|der|al|el|ibn|bin|bey|paşa|han|sultan|ve|and|y)$/i.test(x)&&/^\p{Lu}/u.test(x));
  if(!w.length)return name.trim().charAt(0).toLocaleUpperCase(L);return (w[0].charAt(0)+(w.length>1?w[w.length-1].charAt(0):'')).toLocaleUpperCase(L)}
 function portCredit(p){const e=PORT[p.n.en];if(!e)return'';
- return `<p class="note">${L==='tr'?'Portre':'Portrait'}: <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(e[2].replace(/ /g,'_'))}" target="_blank" rel="noopener">Wikimedia Commons</a> · ${e[3]==='CC0'?'CC0':L==='tr'?'Kamu malı':'Public domain'}</p>`}
+ return `<p class="note src">${L==='tr'?'Portre':'Portrait'}: <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(e[2].replace(/ /g,'_'))}" target="_blank" rel="noopener">Wikimedia Commons</a> · ${e[3]==='CC0'?'CC0':L==='tr'?'Kamu malı':'Public domain'}</p>`}
 function infoPerson(p){selected=null;person=p.x==null?null:p;shownPerson=p;
  openCard('person',async()=>{const d=p.detail,l=L,[f,all,pd]=await Promise.all([facts(p.n.en),bios(l),pDetail(p.n.en)]),art=await articleFast(pd?.ar||p.n.en),bio=art?'':all[p.n.en],line=art||bio||p.cur||d?'':await shortLine(l,p.n.en);if(cardKey!=='person'||shownPerson!==p||l!==L)return;
   const link=!p.cur&&L==='en'?srcA('https://en.wikipedia.org/wiki/'+encodeURIComponent(p.link),T[L].src):wiki(p.n[L]);
-  fill(p.n[L],`${T[L].cats[p.cat]} · ${life(p)}`,personStatus(p)+portCredit(p)+(bio?`<p class="bio">${esc(bio)}</p><p class="note src">${bioNote[L]}</p>`:'')+(d?`<ul>${d[L].map(x=>`<li>${x}</li>`).join('')}</ul><p class="note src">${T[L].checked}: ${d.src.map(([t,u])=>srcA(u,t)).join(' · ')}</p>`
+  fill(p.n[L],`${T[L].cats[p.cat]} · ${life(p)}`,personStatus(p)+portCredit(p)+`<p class="note src">${ZT[L].srcPerson}</p>`+(bio?`<p class="bio">${esc(bio)}</p><p class="note src">${bioNote[L]}</p>`:'')+(d?`<ul>${d[L].map(x=>`<li>${x}</li>`).join('')}</ul><p class="note src">${T[L].checked}: ${d.src.map(([t,u])=>srcA(u,t)).join(' · ')}</p>`
    :`${p.cur&&!bio&&!art?`<p>${esc(p.t[L])}</p>`:''}${line?`<p class="bio">${esc(line)}</p>`:''}${art||bio||line||p.cur||f.d||f.w||pdesc(p)?'':brief(p.n.en,`person, ${life(p)}, field: ${T.en.cats[p.cat]}`)}${factsHTML(art||bio||line||L==='tr'&&(p.cur||pdesc(p))?{...f,d:'',w:''}:f,year)}${!art&&!p.cur&&pdesc(p)&&!(line&&/Doğum yeri|Born in/.test(line))?`<p class="note">${esc(pdesc(p))}</p>`:''}${personMoreHTML(pd)}${artFold(art,!bio&&!d||!!art)}<p class="src">${link}</p>`),{ini:initials(p.n[L]),c:CAT_C[p.cat]||CAT_C.O,p});
   const w=whereP(p);setGo(w&&(()=>showSpot(w[0],w[1],8,person===p?'':p.n[L])),w&&w[2])})}
 function infoSite(t){selected=null;person=null;const key='site'+t.n.en;
  openCard(key,async()=>{const [f,art]=await Promise.all([facts(t.n.en),articleFast(t.n.en)]);if(cardKey!==key)return;
   const span=t.b>=NOW?`${fmt(t.a)} →`:t.a===t.b-20&&t.k==='x'?fmt(t.a):`${fmt(t.a)} – ${fmt(t.b)}`;
-  fill(t.n[L],span,`${siteStatus(t)}${SITE_INFO[t.n.en]&&!art?`<p>${SITE_INFO[t.n.en][L]}</p>`:''}${art||SITE_INFO[t.n.en]||f.d||f.w?'':brief(t.n.en,`${t.k==='x'?'battle or event':'monument, city or site'}, ${span}, near longitude ${t.x}, latitude ${t.y}`)}${factsHTML(art||L==='tr'&&SITE_INFO[t.n.en]?{...f,d:'',w:''}:f,year)}${artFold(art,true)}<p class="src">${wiki(t.n[L])}</p>`,siteEmoji(t));setGo(()=>showSpot(t.x,t.y,12,t.n[L]))})}
+  fill(t.n[L],span,`<p class="note src">${ZT[L].srcSite}</p>${siteStatus(t)}${SITE_INFO[t.n.en]&&!art?`<p>${SITE_INFO[t.n.en][L]}</p>`:''}${art||SITE_INFO[t.n.en]||f.d||f.w?'':brief(t.n.en,`${t.k==='x'?'battle or event':'monument, city or site'}, ${span}, near longitude ${t.x}, latitude ${t.y}`)}${factsHTML(art||L==='tr'&&SITE_INFO[t.n.en]?{...f,d:'',w:''}:f,year)}${artFold(art,true)}<p class="src">${wiki(t.n[L])}</p>`,siteEmoji(t));setGo(()=>showSpot(t.x,t.y,12,t.n[L]))})}
 const stateFor=n=>STATES.find(s=>s.ids.includes(n));
 // o yıl başta olan yönetici: doğrulanmış hükümdar listesi önce, yoksa Wikidata görev kayıtları (rulers.json)
 let RULERS_P=null;
@@ -961,7 +961,7 @@ async function placeCard(){
  const cur=panes.find(p=>p[0]===ptab)||panes[0];
  const tabsHTML=panes.length>1?`<div class="ptabs" role="tablist">${panes.map(p=>`<button class="ptab" role="tab" data-ptab="${p[0]}" aria-selected="${p[0]===cur[0]}">${p[1]}</button>`).join('')}</div>`:'';
  fill(st?st.n[L]:pname(name),polSub((g?`${t.area}: ${kmText(g.km)}`:rng?'':st?`${yr(st.from)} – ${st.to?yr(st.to):t.ongoing}`:spanOf(name,meta)),pd,y),
-  `${tabsHTML}${cur?cur[2]:''}<p class="src">${L==='en'&&w?srcA('https://en.wikipedia.org/wiki/'+encodeURIComponent(w.replace(/ /g,'_')),t.src):wiki(pname(name))}</p>`);setGo(()=>showPolity(name))}
+  `${tabsHTML}${cur?cur[2]:''}<p class="note src">${ZT[L].srcPolity}</p><p class="src">${L==='en'&&w?srcA('https://en.wikipedia.org/wiki/'+encodeURIComponent(w.replace(/ /g,'_')),t.src):wiki(pname(name))}</p>`);setGo(()=>showPolity(name))}
 
 let ptab='ov',ptabFor='';
 $('cardBody').addEventListener('click',e=>{const b=e.target.closest?.('[data-ptab]');if(!b)return;ptab=b.dataset.ptab;cardFn?.()});
@@ -1025,6 +1025,9 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
   [tr?'Dünya nüfusu ve yaşam süresi':'World population and life expectancy',`${a('https://ourworldindata.org','Our World in Data')} (${by}) ${tr?'ve onun dayandığı tahminler (HYDE, Gapminder, BM Dünya Nüfus Beklentileri); ara yıllar hesaplandı':'and the estimates it is based on (HYDE, Gapminder, UN World Population Prospects); in-between years calculated'}`],
   [tr?'Coğrafya':'Geography',`${a('https://www.naturalearthdata.com','Natural Earth')} (${tr?'kamu malı':'public domain'})`],
   [tr?'Bayraklar':'Flags',`${a('https://github.com/lipis/flag-icons','flag-icons')} (MIT), Wikimedia Commons / ${a('https://github.com/Tristan-Hotham/flags-through-time','flags-through-time')}`],
+  [tr?'Tarihî devlet bayrakları':'Historical state flags',`Wikimedia Commons (${tr?'yalnızca kamu malı veya CC0 dosyalar; dosya ve yaratıcı kredileri uygulamayla gelen LICENSE-flags.txt dosyasındadır; bayrağı bulunamayan devletlerde harita renginde simgesel işaret gösterilir':'public-domain or CC0 files only; file and author credits are in LICENSE-flags.txt shipped with the app; states with no flag found show a symbolic mark in the map colour'})`],
+  [tr?'Portre görselleri':'Portrait images',`Wikimedia Commons (${tr?'yalnızca kamu malı veya CC0; her kişinin kartında dosya bağlantısı verilir':'public domain or CC0 only; each person’s card links to the file'})`],
+  [tr?'Olay sıralaması':'Event ranking',`Wikidata (CC0): ${tr?'İngilizce Vikipedi maddesinin kaç dilde bulunduğu sayısı; yalnızca sıralama için kullanılır':'number of languages an English Wikipedia article exists in; used only for ordering'}`],
   [tr?'Emoji ve simgeler':'Emoji and icons',`${a('https://github.com/microsoft/fluentui-emoji','Fluent Emoji')} (MIT, © Microsoft), ${a('https://github.com/phosphor-icons/core','Phosphor Icons')} (MIT)`],
   [tr?'Yazı tipleri':'Fonts','Inter, Fraunces (SIL Open Font License)']];
  const sec=(k,title,html)=>`<details data-k="${k}"><summary>${title}</summary><div class="abBody">${html}</div></details>`;
@@ -1397,7 +1400,7 @@ function pfTick(root,n=0){let wait=0;for(const sp of root.querySelectorAll('.pf[
   const c=document.createElement('canvas');c.width=c.height=72;const g=c.getContext('2d');g.translate(36,36);drawFace(g,d,36);sp.textContent='';sp.appendChild(c);sp.removeAttribute('data-pf')}
  if(wait&&n<14)setTimeout(()=>pfTick(root,n+1),350);else if(wait)for(const sp of root.querySelectorAll('.pf[data-pf]')){const p=PEOPLE[+sp.dataset.pf];sp.textContent=p?initials(p.n.en):'';sp.style.cssText='display:inline-flex;align-items:center;justify-content:center;font:700 13px Inter,sans-serif;color:var(--fg)';sp.removeAttribute('data-pf')}}
 function crowdCard(list){selected=null;person=null;const t=T[L];
- openCard('crowd',()=>fill(`${list.length} ${t.people_}`,fmt(year),`<ul>${list.map(p=>`<li class="row2 pr">${pfSpan(p)}<div><button class="link" data-p="${p.i}">${esc(p.n[L])}</button><span class="note">${t.cats[p.cat]} · ${life(p)}</span></div>${goP(p)}</li>`).join('')}</ul>`));pfTick($('cardBody'))}
+ openCard('crowd',()=>fill(`${list.length} ${t.people_}`,fmt(year),`<ul>${list.map(p=>`<li class="row2 pr">${pfSpan(p)}<div><button class="link" data-p="${p.i}">${esc(p.n[L])}</button><span class="note">${t.cats[p.cat]} · ${life(p)}</span></div>${goP(p)}</li>`).join('')}</ul><p class="note src">${ZT[L].srcAlive}</p>`));pfTick($('cardBody'))}
 
 // atlasın sol altında anlık dünya nüfusu (cetvelle birlikte değişir; kaynak: w/dunya.json)
 var _wD=null;
