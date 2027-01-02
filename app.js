@@ -778,7 +778,7 @@ const polKeys=()=>pkP??=getJSON('a/pk.json').catch(()=>{pkP=null;return{}});
 // Uzun metinler. Hazır olanlar: u/i.json {başlık:[kimlik, TR kelime, EN kelime, TR bölüm, EN bölüm]} + u/{tr|en}{kimlik}.json
 // Diğerleri: u/l.json (uzun Türkçe maddesi olan başlıklar); "Devamını oku"ya dokununca metin Vikipedi'den canlı gelir, aynı süzgeçlerden geçer.
 const UZ={i:{},l:new Set(),d:{},open:{},sec:{}};
-const uzI=()=>UZ.p??=Promise.all([getJSON('u/i.json').then(d=>{UZ.i=d||{}}),getJSON('u/l.json').then(d=>{UZ.l=new Set(d||[])})]).then(()=>{for(const x of document.querySelectorAll('.uz'))if(!x.firstChild)x.innerHTML=uzIc(x.dataset.uzt,x.dataset.uzw)}).catch(()=>{UZ.p=null});
+const uzI=()=>UZ.p??=Promise.all([getJSON('u/i.json').then(d=>{UZ.i=d||{}}),getJSON('u/l.json').then(d=>{UZ.l=new Set(d||[])})]).then(()=>{for(const x of document.querySelectorAll('.uz'))if(!x.firstChild)uzKoy(x,uzIc(x.dataset.uzt,x.dataset.uzw))}).catch(()=>{UZ.p=null});
 const uzE=(t,w)=>{const e=UZ.i[t],tr=L==='tr',k=tr?1:2;if(e&&e[k])return {id:(tr?'tr':'en')+e[0],n:e[k],b:e[k+2]};return w&&UZ.l.has(t)?{id:'@'+(tr?'tr':'en')+w,w}:null};
 const uzDk=n=>{const m=Math.max(1,Math.round(n/200));return L==='tr'?`${m} dk`:`${m} min`};
 const uzKel=s=>s[1].reduce((a,p)=>a+p[1].split(/\s+/).length,0);
@@ -800,21 +800,23 @@ async function uzCanli(e){const l=e.id.slice(1,3),ck='https://uzun.local/'+encod
   try{const c=await caches.open('za-uzun');await c.put(ck,new Response(JSON.stringify(d)));const ks=await c.keys();if(ks.length>60)await c.delete(ks[0])}catch(x){}return d}
  catch(x){try{const m=await (await caches.open('za-uzun')).match(ck);if(m)return await m.json()}catch(y){}return 0}}
 function uzIc(t,w){const e=uzE(t,w),tr=L==='tr';if(!e)return '';
- if(!UZ.open[t])return `<button type="button" class="uzB" data-uz="ac"><b>${tr?'Devamını oku':'Read more'}</b><span>${e.n?`${e.b} ${tr?'bölüm':e.b===1?'chapter':'chapters'} · ${num(e.n)} ${tr?'kelime':'words'}`:tr?'Uzun anlatım':'Full story'}</span></button>`;
+ if(!UZ.open[t])return `<button type="button" class="uzB" data-uz="ac">${tr?'Devamını oku':'Read more'}</button>`;
  const d=UZ.d[e.id];if(!d)return `<p class="note uzY">${d===0?(tr?'Metin yüklenemedi. İnternet bağlantını kontrol et.':'The text could not be loaded. Check your connection.')+` <button type="button" class="inl" data-uz="ac">${tr?'Yeniden dene':'Try again'}</button>`:tr?'Metin yükleniyor…':'Loading…'}</p>`;
  if(!d.s.length)return `<p class="note">${tr?'Bu konuda daha uzun bir metin bulunamadı.':'No longer text was found.'}</p>`;
  const ac=UZ.sec[e.id]||(UZ.sec[e.id]={}),u=`https://${tr?'tr':'en'}.wikipedia.org/w/index.php?title=${encodeURIComponent(d.t.replace(/ /g,'_'))}${d.r?'&oldid='+d.r:''}`;
  return `<h3 class="uzH">${tr?'Ayrıntılı anlatım':'In detail'}</h3>${d.s.map((s,i)=>`<details class="uzS" data-uzs="${i}" ${ac[i]?'open':''}><summary><span>${esc(s[0])}</span><i>${uzDk(uzKel(s))}</i></summary><div>${ac[i]?uzBol(s):''}</div></details>`).join('')}
- <p class="note src">${srcA(u,tr?`Metin: Türkçe Vikipedi yazarları, “${esc(d.t)}” maddesi (CC BY-SA 4.0). Dipnotlar ve bazı bölümler çıkarılmıştır.`:`Text: Wikipedia authors, “${esc(d.t)}” (CC BY-SA 4.0). Notes and some sections were removed.`)}</p><button type="button" class="uzK" data-uz="kapa">${tr?'Kısa anlatıma dön':'Back to the short version'}</button>`}
+ <p class="note src uzSrc">${srcA(u,tr?`Uzun metin: Türkçe Vikipedi yazarları, “${esc(d.t)}” maddesi (CC BY-SA 4.0). Dipnotlar ve bazı bölümler çıkarılmıştır.`:`Long text: Wikipedia authors, “${esc(d.t)}” (CC BY-SA 4.0). Notes and some sections were removed.`)}</p><button type="button" class="uzB kapa" data-uz="kapa">${tr?'Kısa anlatım':'Short version'}</button>`}
+// kartın altındaki (i) kaynak kutusuna taşı; kutu yoksa yerinde kalır
+const uzKoy=(k,h)=>{const q=$('cardBody').querySelector('.srcbox');if(q)q.querySelectorAll('.uzSrc').forEach(x=>x.remove());k.innerHTML=h;const n=k.querySelector('.uzSrc');if(n&&q)q.append(n)};
 const uzBol=s=>s[1].map(([h,m])=>(h?`<h4>${esc(h)}</h4>`:'')+m.split('\n').map(p=>`<p>${esc(p)}</p>`).join('')).join('')+`<button type="button" class="uzK" data-uz="bol">${L==='tr'?'Bölümü kapat':'Close chapter'} ↑</button>`;
 // w: canlı çekilecek Vikipedi başlığı (kendi yazdığımız ya da maddesi olmayan kartlarda boş)
 const uzW=a=>L==='tr'?(a.tr&&!a.tr[2]&&!a.own?a.tr[0]:''):(a.real&&a.real[0]==='@'||a.own?'':a.real||a.title);
 const uzHTML=a=>{if(!a)return '';uzI();const w=uzW(a);return `<div class="uz" data-uzt="${esc(a.title)}" data-uzw="${esc(w)}">${uzIc(a.title,w)}</div>`};
 document.addEventListener('click',async ev=>{const b=ev.target.closest&&ev.target.closest('[data-uz]');if(!b)return;const k=b.closest('.uz'),t=k&&k.dataset.uzt,wk=k&&k.dataset.uzw,w=b.dataset.uz;if(!t)return;
  if(w==='bol'){const d=b.closest('details');d.open=false;d.scrollIntoView({block:'nearest'});return}
- if(w==='kapa'){UZ.open[t]=false;k.innerHTML=uzIc(t,wk);k.scrollIntoView({block:'center'});return}
+ if(w==='kapa'){UZ.open[t]=false;uzKoy(k,uzIc(t,wk));k.scrollIntoView({block:'center'});return}
  UZ.open[t]=true;const e=uzE(t,wk);if(!e)return;if(!UZ.d[e.id]){delete UZ.d[e.id];k.innerHTML=uzIc(t,wk);UZ.d[e.id]=e.w?await uzCanli(e):await getJSON(`u/${e.id}.json`).catch(()=>0)}
- for(const x of document.querySelectorAll('.uz'))if(x.dataset.uzt===t)x.innerHTML=uzIc(t,x.dataset.uzw)});
+ for(const x of document.querySelectorAll('.uz'))if(x.dataset.uzt===t)uzKoy(x,uzIc(t,x.dataset.uzw))});
 document.addEventListener('toggle',ev=>{const d=ev.target;if(!d.classList||!d.classList.contains('uzS'))return;const k=d.closest('.uz'),e=uzE(k.dataset.uzt,k.dataset.uzw),i=+d.dataset.uzs;if(!e||!UZ.d[e.id])return;UZ.sec[e.id][i]=d.open;const g=d.querySelector('div');if(d.open&&!g.firstChild)g.innerHTML=uzBol(UZ.d[e.id].s[i])},true);
 setTimeout(uzI,4000);
 async function article(title){if(!title)return null;if(OWN_ART[title]){const o=OWN_ART[title];return {title,own:true,en:o.en,tr:L==='tr'?[title,o.tr]:null}}const k=hash(title)%20;const [e,t]=await Promise.all([aPart('en',k),aPart(L==='tr'?'tr':'en',k)]);
@@ -1233,6 +1235,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.05','2027-01-02',['“Devamını oku” düğmeleri küçültüldü, kaynak bilgisi (i) simgesinin altına alındı'],['Smaller “Read more” buttons; the source now sits under the (i) icon']],
  ['1.04','2027-01-02',['Önemli kişi ve devlet kartlarına “Devamını oku” eklendi: bölümlere ayrılmış uzun anlatım'],['“Read more” on key people and states: a long text split into chapters']],
  ['1.03','2027-01-02',['Hesap ekranı sadeleştirildi'],['Simpler Account screen']],
  ['1.02','2027-01-02',['Küçük iyileştirmeler ve tasarım düzeltmeleri'],['Small improvements and design fixes']],
@@ -1290,7 +1293,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.04',FB_MAX=1500;
+const APP_VER='v1.05',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
