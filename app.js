@@ -458,12 +458,14 @@ function siteEmoji(s){const hit=SITE_RX.find(r=>r[0].test(s.n.en));return hit?hi
 let PORT={};fetch('portraits.json').then(r=>r.ok?r.json():{}).then(o=>{PORT=o;resetSprites()}).catch(()=>{});
 const pimgs=new Map();
 const portUrl=f=>'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(f)+'?width=96';
-const loadImg=(key,src)=>{let im=pimgs.get(key);if(!im){im=new Image();im.onload=()=>resetSprites();im.onerror=()=>{im.bad=1};im.src=src;pimgs.set(key,im)}return im.complete&&im.naturalWidth&&!im.bad?im:null};
+const loadImg=(key,src,can)=>{let im=pimgs.get(key);if(!im){im=new Image();if(can)im.crossOrigin='anonymous';im.onload=()=>resetSprites();im.onerror=()=>{im.bad=1;if(can)setTimeout(()=>pimgs.delete(key),6000)};im.src=src;pimgs.set(key,im)}return im.complete&&im.naturalWidth&&!im.bad?im:null};
 // portraits.json: {İngilizce ad: [sayfa, sıra, Commons dosya adı, lisans]}; sayfa >= 0 ise pt<sayfa>.webp içinde 64 px'lik kare (20 sütun), değilse Commons'tan canlı
-function portImg(p){const e=PORT[p.n.en];if(!e)return null;
+// can: canlı portre (sayfa < 0) yalnızca kartta açılınca Commons'tan iner; haritada, daha önce indiyse görünür
+const portCan=e=>{const f=encodeURIComponent(e[2].replace(/ /g,'_'));return `https://upload.wikimedia.org/wikipedia/commons/${e[6]?'thumb/':''}${e[5]}/${f}${e[6]?`/${e[6]}px-${f}`:''}`};
+function portImg(p,can){const e=PORT[p.n.en];if(!e)return null;
  if(e[0]>=0){const im=loadImg('s'+e[0],`pt${e[0]}.webp`);return im?{im,sx:(e[1]%20)*64,sy:Math.floor(e[1]/20)*64,sw:64,sh:64}:null}
- const im=loadImg(e[2],portUrl(e[2]));if(!im)return null;const w=im.naturalWidth,h=im.naturalHeight,m=Math.min(w,h);
- return{im,sx:(w-m)/2,sy:h>w?Math.min(h-m,h*.04):(h-m)/2,sw:m,sh:m}}
+ if(!can&&!pimgs.has(e[2]))return null;const im=loadImg(e[2],e[5]?portCan(e):portUrl(e[2]),!!e[5]);if(!im)return null;const w=im.naturalWidth,h=im.naturalHeight,m=Math.min(w,h);
+ const k=e[5]&&!/CALLIG|KALLIG|MASJID|[\u0600-\u06FF]|COIN|DIRHEM|DIRHAM|MEDAL/i.test(e[2])&&h>w*1.15?m*.82:m;return{im,sx:(w-k)/2,sy:h>w?Math.min(h-k,h*.04):(h-k)/2,sw:k,sh:k}}
 function drawFace(g,d,r){g.save();g.beginPath();g.arc(0,0,r,0,7);g.clip();g.drawImage(d.im,d.sx,d.sy,d.sw,d.sh,-r,-r,2*r,2*r);g.restore()}
 function portrait(c,p,x,y,more){const nm=p.n[L];
  if(!label(c,nm+(more||''),x,y+25,C.fg,C.panel,'600 12px Inter,sans-serif'))return false;
@@ -604,7 +606,7 @@ let cardFn=null,cardKey='';
 function openCard(key,fn){if(key!==cardKey)$('card').classList.remove('tall');cardKey=key;cardFn=fn;$('card').hidden=false;setGo(null);fn();$('card').scrollTop=0}
 // "≈ 5.000 yıl önce yılında" / "in ≈ 5,000 years ago" bozukluğunu düzeltir
 const tidy=s=>s.replace(/yıl önce yılında/g,'yıl önce').replace(/\b([Ii])n (≈ [\d.,]+ years ago)/g,'$2');
-function faceBadge(p){const tick=n=>{const d=portImg(p),sp=$('cardTitle').querySelector('.tb.ini');if(!sp)return;if(!d){if(n<12)setTimeout(()=>tick(n+1),300);return}
+function faceBadge(p){const tick=n=>{const d=portImg(p,1),sp=$('cardTitle').querySelector('.tb.ini');if(!sp)return;if(!d){if(n<60)setTimeout(()=>tick(n+1),300);return}
  const c=document.createElement('canvas');c.width=c.height=72;c.className='face';const g=c.getContext('2d');g.translate(36,36);drawFace(g,d,36);sp.textContent='';sp.appendChild(c);sp.classList.add('hasFace')};tick(0)}
 function fill(title,sub,body,em){{const s=document.documentElement.style,tr=L==='tr';s.setProperty('--lv',tr?'"Dinle"':'"Listen"');s.setProperty('--ls',tr?'"Paylaş"':'"Share"');s.setProperty('--lf',tr?'"Favori"':'"Save"');s.setProperty('--lg',tr?'"Haritada"':'"On map"');s.setProperty('--lx',tr?'"Kapat"':'"Close"')}if(cardKey!=='lock'&&Date.now()<_lockAt){cardKey='lock';return}title=tidy(title);body=tidy(body).replace(/ ?→(?=\s*<)/g,' '+ico('arrow-right')).replace(/↗(?=\s*<)/g,ico('arrow-up-right'));$('cardTitle').textContent=title;queueMicrotask(()=>{try{upTitles()}catch(e){}});if(em)$('cardTitle').insertAdjacentHTML('afterbegin',em.ini!=null?`<span class="tb ini" style="--c:${em.c}" aria-hidden="true">${esc(em.ini)}</span>`:`<span class="tb" aria-hidden="true">${gsvg(em)}</span>`);if(em&&em.p)faceBadge(em.p);{const s_=sub||'';if(s_[0]==='<')$('cardSub').innerHTML=s_;else $('cardSub').textContent=s_}const top=$('card').scrollTop,box=$('cardBody');
  const open=new Set([...box.querySelectorAll('details[open]')].map(d=>d.dataset.k));
@@ -980,7 +982,7 @@ const CAT_C={L:'#8A7FAE',M:'#B0675B',B:'#6B8FAE',F:'#6F94A3',S:'#A9788A',E:'#9A7
 function initials(name){const w=name.replace(/\(.*?\)/g,'').split(/[\s-]+/).filter(x=>x&&!/^[IVXLC]+\.?$/.test(x)&&!/^(of|the|de|da|di|von|van|der|al|el|ibn|bin|bey|paşa|han|sultan|ve|and|y)$/i.test(x)&&/^\p{Lu}/u.test(x));
  if(!w.length)return name.trim().charAt(0).toLocaleUpperCase(L);return (w[0].charAt(0)+(w.length>1?w[w.length-1].charAt(0):'')).toLocaleUpperCase(L)}
 function portCredit(p){const e=PORT[p.n.en];if(!e)return'';
- return `<p class="note src">${L==='tr'?'Portre':'Portrait'}: <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(e[2].replace(/ /g,'_'))}" target="_blank" rel="noopener">Wikimedia Commons</a> · ${e[3]==='CC0'?'CC0':L==='tr'?'Kamu malı':'Public domain'}</p>`}
+ const k=/^CC BY(-SA)? (\d\.\d)/.exec(e[3]);return `<p class="note src">${L==='tr'?'Portre':'Portrait'}: <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(e[2].replace(/ /g,'_'))}" target="_blank" rel="noopener">${e[4]?esc(e[4])+', ':''}Wikimedia Commons</a> · ${e[3]==='PD'?(L==='tr'?'Kamu malı':'Public domain'):k?`<a href="https://creativecommons.org/licenses/by${k[1]?'-sa':''}/${k[2]}/" target="_blank" rel="noopener">${esc(e[3])}</a>${L==='tr'?', kırpılmıştır':', cropped'}`:esc(e[3])}</p>`}
 let pRun=0;
 function infoPerson(p){selected=null;person=p.x==null?null:p;shownPerson=p;
  openCard('person',async()=>{const my=++pRun,d=p.detail,l=L,[f,all,ke]=await Promise.all([facts(p.n.en),bios(l),kisiEk()]),art=await articleFast(p.n.en),bio=art?'':all[p.n.en],line=art||bio||p.cur||d?'':await shortLine(l,p.n.en);if(my!==pRun||cardKey!=='person'||shownPerson!==p||l!==L)return;
@@ -1235,6 +1237,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.07','2027-01-02',['Platon, Van Gogh, Selahaddin Eyyubi, Yunus Emre gibi yaklaşık 900 tarihî kişiye portre eklendi'],['Portraits added for about 900 historical figures, including Plato, Van Gogh, Saladin and Yunus Emre']],
  ['1.06','2027-01-02',['“Aynı dönemde yaşayanlar” portreli oldu ve karttaki kişiyle aynı alandan kişileri gösteriyor','Mozart, Beethoven, Goya, Tolstoy gibi 110’dan fazla ünlünün eksik portresi tamamlandı'],['“Lived at the same time” now has portraits and shows people from the same field','Missing portraits added for more than 110 well-known people, such as Mozart, Beethoven, Goya and Tolstoy']],
  ['1.05','2027-01-02',['“Devamını oku” düğmeleri küçültüldü, kaynak bilgisi (i) simgesinin altına alındı'],['Smaller “Read more” buttons; the source now sits under the (i) icon']],
  ['1.04','2027-01-02',['Önemli kişi ve devlet kartlarına “Devamını oku” eklendi: bölümlere ayrılmış uzun anlatım'],['“Read more” on key people and states: a long text split into chapters']],
@@ -1294,7 +1297,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.06',FB_MAX=1500;
+const APP_VER='v1.07',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -2908,9 +2911,9 @@ function contempHTML(p,ke){try{const l=contempPick(p,ke);if(!l.length)return'';c
  setTimeout(ctYuz,0);
  return `<h3>${ekT('Aynı dönemde yaşayanlar','Lived at the same time')}</h3><div class="ctG">${l.map(q=>`<button type="button" data-p="${q.i}"><span class="ctY" style="--c:${CAT_C[q.cat]||CAT_C.O}" data-ct="${q.i}">${esc(initials(q.n[L]))}</span><b>${esc(q.n[L])}</b><small>${yl(q)}</small></button>`).join('')}</div>`}catch(e){return''}}
 // portreler sayfa resmi yüklendikçe çizilir; portresi olmayanda baş harfler kalır
-function ctYuz(n=0){let kal=0;for(const s of document.querySelectorAll('.ctY[data-ct]')){const q=PEOPLE[+s.dataset.ct];if(!q||!PORT[q.n.en]){s.removeAttribute('data-ct');continue}const d=portImg(q);if(!d){kal++;continue}
+function ctYuz(n=0){let kal=0;for(const s of document.querySelectorAll('.ctY[data-ct]')){const q=PEOPLE[+s.dataset.ct];if(!q||!PORT[q.n.en]){s.removeAttribute('data-ct');continue}const d=portImg(q,1);if(!d){kal++;continue}
   const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.translate(64,64);drawFace(g,d,64);s.textContent='';s.append(c);s.removeAttribute('data-ct')}
- if(kal&&n<25)setTimeout(()=>ctYuz(n+1),300)}
+ if(kal&&n<60)setTimeout(()=>ctYuz(n+1),300)}
 
 /* ---------- doğum günün ve doğum yılın ---------- */
 const BD_MON={tr:['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'],en:['January','February','March','April','May','June','July','August','September','October','November','December']};
