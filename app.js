@@ -1191,6 +1191,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.61','2027-01-02',['Yönetim paneli: üye kartı yeniden tasarlandı, işlemler artık onay istiyor'],['Admin panel: redesigned member card; actions now ask for confirmation']],
  ['1.60','2027-01-02',['“Sahip” rozeti “Geliştirici” oldu'],['The “Owner” badge is now “Developer”']],
  ['1.59','2027-01-02',['Yönetim paneli Hesap ekranında en üste alındı ve rakamlar kendiliğinden yenileniyor','Erişim bilgisi üst karta taşındı'],['The admin panel moved to the top of the Account screen and its numbers update by themselves','Access details moved to the top card']],
  ['1.58','2027-01-02',['Hesap ekranındaki kutular küçültüldü; aynı ekrana daha çok şey sığıyor'],['Boxes on the Account screen are more compact, so more fits on one screen']],
@@ -1305,7 +1306,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.60',FB_MAX=1500;
+const APP_VER='v1.61',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -3540,12 +3541,22 @@ function ownerPanel(){const p=AP[L],a=AU[L],dl=d=>d?new Date(d).toLocaleDateStri
  else{const lg=AV.audit;b=lg?(lg.length?`<ul class="acLog">${lg.map(x=>`<li><b>${esc(x.actor||'?')}</b> ${esc((p.act[x.action]||x.action))} <b>${esc(x.target||p.rmWho)}</b>${x.detail&&x.detail.days?` · ${x.detail.days} ${p.d}`:''}<em>${ago(x.at)}</em></li>`).join('')}</ul>`:`<p class="note">${p.lgEmpty}</p>`):`<p class="note">…</p>`}
  return `<details class="acSec acOwn" data-k="adm" ${AV.sec&&AV.sec.adm===false?'':'open'}><summary>${p.panel}</summary><div class="acTabs" role="tablist">${tabs}</div>${b}</details>`}
 function userDetail(r){const p=AP[L],a=AU[L],f=AV.det&&AV.det.email===r.email?AV.det:null,dl=d=>d?new Date(d).toLocaleString(L==='tr'?'tr-TR':'en-GB',{dateStyle:'medium',timeStyle:'short'}):'—',t=tierOf(r),me=r.role==='owner';
- const rows=[[p.joined,dl(r.created)],[p.seen,ago(r.last_seen)],[p.verified,r.confirmed?p.yes:p.no],[p.prov,esc(r.provider||'email')],[p.access,r.pro&&r.role==='user'?`PRO · ${r.until?dl(r.until):p.forever}`:esc(p.badge[t])]];
- let h=`<div class="acUD"><dl>${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
- if(!me){h+=`${r.role==='user'?`<div class="acQuick" role="group">${[['7',L==='tr'?'7 gün':'7 days'],['30',p.g30],['90',p.g90],['365',p.g365],['0',p.gInf]].map(([v,l])=>`<button type="button" data-ac="ug:${v}">${l}</button>`).join('')}</div>`:''}<div class="row2">${r.pro&&r.role==='user'?`<button type="button" data-ac="ug:free">${p.revoke}</button>`:''}${r.role==='admin'?`<button type="button" data-ac="urole:user">${p.rmAdmin}</button>`:`<button type="button" data-ac="urole:admin">${p.mkAdmin}</button>`}</div>
-  <div class="row2">${AV.banAsk===r.email?`<span class="note acErr">${p.banAsk}</span><button type="button" class="danger" data-ac="ban:1">${p.banYes}</button><button type="button" data-ac="ban:ask0">${p.cancel}</button>`:r.banned?`<button type="button" data-ac="ban:0">${p.unban}</button>`:`<button type="button" class="acDel" data-ac="ban:ask">${p.ban}</button>`}</div>
-  <div class="row2">${AV.rmAsk===r.email?`<span class="note acErr">${p.rmAsk}</span><button type="button" class="danger" data-ac="rm:1">${p.rmYes}</button><button type="button" data-ac="rm:no">${p.cancel}</button>`:`<button type="button" class="acDel" data-ac="rm:ask">${p.rm}</button>`}</div>`}
- if(f){const g=f.grants||[],py=f.payments||[];h+=`<h4>${p.grants}</h4>${g.length?`<ul class="acLog">${g.map(x=>`<li>${esc(p.src[x.source]||x.source)} · ${dl(x.starts)} → ${x.expires?dl(x.expires):p.forever}${x.revoked?' · ✕':''}</li>`).join('')}</ul>`:`<p class="note">${p.noRec}</p>`}<h4>${p.pays}</h4>${py.length?`<ul class="acLog">${py.map(x=>`<li>${esc(x.provider)} · ${x.amount} ${esc(x.currency||'')} · ${x.days||''} ${p.d} <em>${dl(x.at)}</em></li>`).join('')}</ul>`:`<p class="note">${p.noRec}</p>`}`}
+ const tr=L==='tr',pro=r.pro&&r.role==='user',gun=pro&&r.until?Math.max(0,Math.ceil((Date.parse(r.until)-Date.now())/864e5)):0,kd=d=>d?new Date(d).toLocaleDateString(tr?'tr-TR':'en-GB',{day:'numeric',month:'short',year:'numeric'}):'—';
+ const SU=[['7',tr?'7 gün':'7 days'],['30',p.g30],['90',p.g90],['365',p.g365],['0',p.gInf]],sad=esc(r.name?tcase(r.name):r.email);
+ const rows=[[p.joined,kd(r.created)],[p.seen,r.last_seen?ago(r.last_seen):'—'],pro?[p.until,r.until?`${kd(r.until)}<small>${tr?gun+' gün kaldı':gun+' days left'}</small>`:p.forever]:[p.access,{admin:tr?'Yönetici':'Admin',owner:tr?'Geliştirici':'Developer',free:tr?'Ücretsiz':'Free'}[t]||t],[p.verified,`<span class="${r.confirmed?'ok':'no'}">${r.confirmed?p.yes:p.no}</span>${r.provider&&r.provider!=='email'?`<small>${esc(r.provider)}</small>`:''}`]];
+ let h=`<div class="acUD"><dl class="ukB">${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+ if(!me){const q=AV.ask&&AV.ask.e===r.email?AV.ask.a:'';
+  if(q){const g=q.startsWith('ug:')&&q!=='ug:free'?(SU.find(x=>'ug:'+x[0]===q)||[])[1]:'',kir=/^(ban:1|rm:1|ug:free)$/.test(q);
+   const [m,y]=g?[tr?`${sad} için PRO: <b>${g}</b>. Süre bugünden başlar${pro?', eski sürenin yerine geçer':''}. Üyeye e-posta gider.`:`PRO for ${sad}: <b>${g}</b>. It starts today${pro?' and replaces the current period':''}. The member gets an email.`,tr?'PRO ver':'Give PRO']
+    :q==='ug:free'?[tr?`${sad} artık PRO olmayacak.`:`${sad} will no longer be PRO.`,p.revoke]
+    :q==='urole:admin'?[tr?`${sad} yönetici olacak; üyeleri arayıp PRO verebilecek.`:`${sad} will be an admin and can look up members and give PRO.`,p.mkAdmin]
+    :q==='urole:user'?[tr?`${sad} artık yönetici olmayacak.`:`${sad} will no longer be an admin.`,p.rmAdmin]
+    :q==='ban:0'?[tr?`${sad} yeniden giriş yapabilecek.`:`${sad} will be able to sign in again.`,p.unban]
+    :q==='ban:1'?[p.banAsk,p.banYes]:[p.rmAsk,p.rmYes];
+   h+=`<div class="ukO${kir?' kir':''}" role="alertdialog"><p>${m}</p><div class="ukG"><button type="button" data-ac="ask:no">${p.cancel}</button><button type="button" class="ev" data-ac="ask:go">${y}</button></div></div>`}
+  else{const B=(x,l,c)=>`<button type="button" class="${c||''}" data-ac="ask:${x}">${l}</button>`;
+   h+=`${r.role==='user'?`<h4>${tr?'PRO ver':'Give PRO'}</h4><div class="ukS" role="group">${SU.map(([v,l])=>B('ug:'+v,l)).join('')}</div>`:''}<h4>${tr?'Hesap işlemleri':'Account actions'}</h4><div class="ukG">${pro?B('ug:free',p.revoke):''}${r.role==='admin'?B('urole:user',p.rmAdmin):B('urole:admin',p.mkAdmin)}${r.banned?B('ban:0',p.unban):B('ban:1',tr?'Askıya al':'Suspend','kir')}${B('rm:1',tr?'Hesabı sil':'Delete account','kir')}</div>`}}
+ if(f){const g=f.grants||[],py=f.payments||[],n=g.length+py.length;if(n)h+=`<details class="ukH" data-k="uh" ${AV.sec&&AV.sec.uh?'open':''}><summary>${tr?'PRO geçmişi ve ödemeler':'PRO history and payments'} <i>${n}</i></summary><ul>${g.map(x=>`<li><b>${esc(p.src[x.source]||x.source)}${x.revoked?(tr?' · kaldırıldı':' · removed'):''}</b><span>${kd(x.starts)} – ${x.expires?kd(x.expires):p.forever}</span></li>`).join('')}${py.map(x=>`<li><b>${esc(x.provider)} · ${x.amount} ${esc(x.currency||'')}</b><span>${x.days||''} ${p.d} · ${kd(x.at)}</span></li>`).join('')}</ul></details>`}
  return h+`</div>`}
 function acctCard(){selected=null;person=null;AV.view='main';AV.err='';AV.info='';AV.confirmDel=false;AV.delStep='';openCard('acct',acctDraw)}
 // ---- sahibe özel telefon bildirimi: yeni kayıt ve deneme isteği
@@ -3689,20 +3700,22 @@ async function acAct(act){
  if(act.startsWith('fr:')){AV.sec=AV.sec||{};AV.sec.frame=true;return run(async()=>{await frSet(act.slice(3))})}
  if(act.startsWith('pt:')){AV.pt=act.slice(3);AV.err='';AV.info='';if(AV.pt==='lg')AV.audit=null;if(AV.pt==='ov')AV.stats=null;if(AV.pt==='mo')AV.mon=null;return acctDraw()}
  if(act.startsWith('tg:'))return run(async()=>{const e=act.slice(3);await Auth.admin.setPlan(e,'pro',7);AV.trials=(AV.trials||[]).filter(x=>x.email!==e);AV.stats=null;AV.list=null;AV.audit=null;AV.info=AP[L].trOk(e)});
- if(act.startsWith('pf:')){AV.pf=act.slice(3);AV.list=null;AV.open=null;AV.banAsk=null;return acctDraw()}
- if(act==='usq'){AV.pq=val('pq').trim();AV.list=null;AV.open=null;AV.banAsk=null;return acctDraw()}
+ if(act.startsWith('pf:')){AV.pf=act.slice(3);AV.list=null;AV.open=null;return acctDraw()}
+ if(act==='usq'){AV.pq=val('pq').trim();AV.list=null;AV.open=null;return acctDraw()}
  const reload=async()=>{const n=Math.min(100,Math.max(20,(AV.list&&AV.list.rows.length)||20));AV.list=await Auth.admin.list(AV.pq,AV.pf,0,n);AV.stats=null;AV.audit=null};
  if(act==='more')return run(async()=>{const r=await Auth.admin.list(AV.pq,AV.pf,AV.list.rows.length);AV.list={total:r.total,rows:AV.list.rows.concat(r.rows)}});
- if(act.startsWith('ur:')){const e=act.slice(3);AV.banAsk=null;AV.rmAsk=null;if(AV.open===e){AV.open=null;return acctDraw()}AV.open=e;AV.det=null;acctDraw();return run(async()=>{AV.det=await Auth.admin.detail(e)})}
+ if(act.startsWith('ur:')){const e=act.slice(3);AV.ask=null;if(AV.open===e){AV.open=null;return acctDraw()}AV.open=e;AV.det=null;acctDraw();return run(async()=>{AV.det=await Auth.admin.detail(e)})}
  if(act.startsWith('ap:')){const w=act.slice(3),tr=L==='tr',pr=w==='on'?Notification.requestPermission():null;   // izin, dokunuş anında istenir
   return run(async()=>{   if(pr&&(await pr)!=='granted'){AV.info=tr?'Bildirim izni verilmedi. Telefon ayarlarından atlas için bildirimlere izin ver.':'Permission was not granted. Allow notifications for the atlas in your phone settings.';return}
    await apSet(w==='on');AV.info=AV.push?(tr?'Telefon bildirimi açıldı.':'Phone notifications are on.'):(tr?'Kapatıldı.':'Turned off.')})}
- if(act.startsWith('rm:')){const e=AV.open;if(!e)return;if(act!=='rm:1'){AV.rmAsk=act==='rm:ask'?e:null;AV.banAsk=null;return acctDraw()}
-  if(AV.rmAsk!==e)return;
-  return run(async()=>{AV.rmAsk=null;await Auth.admin.remove(e);AV.open=null;AV.det=null;AV.trials=(AV.trials||[]).filter(x=>x.email!==e);AV.stats=null;AV.list=null;AV.audit=null;AV.info=AP[L].rmOk(e);await loadNotes()})}
+ if(act.startsWith('ask:')){const x=act.slice(4),q=AV.ask;if(x==='no'){AV.ask=null;return acctDraw()}
+  if(x==='go'){if(!q||q.e!==AV.open)return;AV.ask=null;AV.askOk=q.a;const r=acAct(q.a);AV.askOk='';return r}
+  AV.ask={e:AV.open,a:x};AV.info='';AV.err='';return acctDraw()}
+ if(/^(rm:|ug:|urole:|ban:)/.test(act)&&AV.askOk!==act)return;   // onaysız çalışmaz
+ if(act.startsWith('rm:')){const e=AV.open;if(!e)return;
+  return run(async()=>{await Auth.admin.remove(e);AV.open=null;AV.det=null;AV.trials=(AV.trials||[]).filter(x=>x.email!==e);AV.stats=null;AV.list=null;AV.audit=null;AV.info=AP[L].rmOk(e);await loadNotes()})}
  if(act.startsWith('ug:')||act.startsWith('urole:')||act.startsWith('ban:')){const e=AV.open;if(!e)return;
-  if(act==='ban:ask'){AV.rmAsk=null;AV.banAsk=e;return acctDraw()}if(act==='ban:ask0'){AV.banAsk=null;return acctDraw()}
-  return run(async()=>{AV.banAsk=null;
+  return run(async()=>{
    if(act.startsWith('ug:')){const v=act.slice(3);await Auth.admin.setPlan(e,v==='free'?'free':'pro',v==='free'?0:parseInt(v,10)||0)}
    else if(act.startsWith('urole:'))await Auth.admin.setRole(e,act.slice(6));
    else await Auth.admin.ban(e,act==='ban:1');
