@@ -1191,6 +1191,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.02','2027-01-02',['Küçük iyileştirmeler ve tasarım düzeltmeleri'],['Small improvements and design fixes']],
  ['1.01','2027-01-02',
   ['Yıla göre gezilen canlı dünya haritası: sınırlar, 1.700’den fazla devlet ve ülke, yaklaşık 18 bin kişi, olaylar, yapılar ve hükümdar listeleri','Atlas araçları: devlet karşılaştırma, hareketli rotalar, günün olayı, tarih sınavı, günün sorusu, 91 rozet, tarih anekdotları ve doğum günü kartı','Okul modu: Türk, Avrupa, Çin, İslam dünyası, Orta Asya, Amerika, Kuzey ve Afrika tarihinde adım adım turlar','Sesli anlatım, kendi atlasın, favoriler, paylaşım kartları ve günlük “bugün tarihte” bildirimi','Yenilenen Hesap ekranı, cihazlar arası eşitleme, açık ve karanlık mod, Türkçe ve İngilizce, çevrimdışı kullanım'],
   ['A living world map you explore by year: borders, more than 1,700 states and countries, around 18,000 people, events, structures and ruler lists','Atlas tools: compare states, animated routes, event of the day, history quiz, question of the day, 91 badges, anecdotes and a birthday card','School mode: step-by-step tours of Turkish, European, Chinese, Islamic, Central Asian, American, Northern and African history','Narration, your own atlas, favourites, share cards and the daily “on this day” notification','A redesigned Account screen, sync across devices, light and dark mode, Turkish and English, offline use']]
@@ -1245,7 +1246,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.01',FB_MAX=1500;
+const APP_VER='v1.02',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -3460,6 +3461,24 @@ const avatar=(name,tier,size,own)=>{const f=own?frCur():null;return `<span class
 function framePicker(){return frPickerHTML()}
 
 const ago=d=>{if(!d)return AP[L].never;const m=Math.max(0,(Date.now()-Date.parse(d))/6e4);if(m<2)return L==='tr'?'şimdi':'now';if(m<60)return Math.round(m)+(L==='tr'?' dk önce':' min ago');if(m<1440)return Math.round(m/60)+(L==='tr'?' sa önce':' h ago');if(m<43200)return Math.round(m/1440)+(L==='tr'?' gün önce':' d ago');return new Date(d).toLocaleDateString(L==='tr'?'tr-TR':'en-GB')};
+// ---- İzleme sekmesi: tek cümlelik özet, 7 günlük çubuklar, kaynaklar, cihaz/dil ve açılan bölümler
+const MO_ADI={acct:['Hesap','Account'],ek:['Atlas araçları','Atlas tools'],find:['Arama','Search'],about:['Hakkında','About'],rec:['Tarih Anekdotları','Anecdotes'],ek_anek:['Tarih Anekdotları','Anecdotes'],school:['Okul modu','School mode'],ek_otd:['Günün olayı','Event of the day'],ek_qz:['Tarih sınavı','History quiz'],ek_rt:['Hareketli rotalar','Animated routes'],ek_cmp:['Karşılaştır','Compare'],ek_bd:['Rozetler','Badges'],ek_fav:['Atlasım','My atlas'],ek_okul:['Okul modu','School mode'],ek_bday:['Doğum günün','Your birthday'],ek_q:['Günün sorusu','Question of the day'],ek_daily:['Günün sorusu','Question of the day'],signup:['Hesap açma','Sign-up']};
+const MO_GURULTU=/^Script error|Failed to start the audio device/i;
+function izleHTML(){const tr=L==='tr',m=AV.mon,p=AP[L];if(!m)return `<p class="note">…</p>`;
+ const al=(l,g)=>((l||[]).find(x=>x.day===g)||{}).n||0,bug=m.today||new Date().toISOString().slice(0,10),gunler=[...Array(7)].map((_,i)=>{const d=new Date(bug+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-6+i);return d.toISOString().slice(0,10)});
+ const kisi=al(m.uniq,bug),ac=Math.max(kisi,al(m.views,bug)),dun=al(m.uniq,gunler[5]),mx=Math.max(1,...gunler.map(g=>al(m.uniq,g)));
+ const gad=g=>g===bug?(tr?'Bugün':'Today'):new Date(g+'T12:00:00Z').toLocaleDateString(tr?'tr-TR':'en-GB',{weekday:'short'});
+ const sn=k=>p.moS[k]||k[0].toUpperCase()+k.slice(1),bar=(l,bos)=>{const t=l.reduce((a,x)=>a+x[1],0),b=Math.max(1,...l.map(x=>x[1]));return t?`<ul class="izB">${l.map(([a,n])=>`<li><span>${esc(a)}</span><b>${n}</b><i style="--w:${Math.round(n/b*100)}%"></i></li>`).join('')}</ul>`:`<p class="note">${bos}</p>`};
+ const tk=(kind,k)=>((m.top||[]).find(x=>x.kind===kind&&x.k===k)||{}).n||0,oz=l=>{const t=l.reduce((a,x)=>a+x[1],0)||1;return l.map(([a,n])=>`<span><b>%${Math.round(n/t*100)}</b> ${a}</span>`).join('')};
+ const fe={};for(const x of m.top||[])if(x.kind==='feat'&&MO_ADI[x.k]){const a=MO_ADI[x.k][tr?0:1];fe[a]=(fe[a]||0)+x.n}
+ const er=(m.errors||[]).filter(x=>!MO_GURULTU.test(x.msg)),en=er.reduce((a,x)=>a+x.n,0),yok=tr?'Henüz veri yok.':'No data yet.';
+ return `<div class="izU"><b>${kisi}</b><div><strong>${tr?'kişi bugün siteye geldi':kisi===1?'person visited today':'people visited today'}</strong><span>${kisi?(tr?`Siteyi toplam ${ac} kez açtılar. `:`They opened it ${ac} times in total. `):''}${(m.uniq||[]).some(x=>x.day<bug)?(tr?`Dün ${dun} kişiydi.`:`Yesterday: ${dun}.`):''}</span></div></div>
+ <h4 class="izH">${tr?'Son 7 günde gelen kişi':'People in the last 7 days'}</h4><div class="izG" role="img" aria-label="${gunler.map(g=>gad(g)+': '+al(m.uniq,g)).join(', ')}">${gunler.map(g=>{const n=al(m.uniq,g);return `<div${g===bug?' class="bu"':''}><b>${n||''}</b><i style="height:${n?Math.max(6,Math.round(n/mx*58)):2}px"></i><span>${gad(g)}</span></div>`}).join('')}</div>
+ <h4 class="izH">${tr?'Nereden geldiler':'Where they came from'}</h4>${bar((m.src||[]).map(x=>[sn(x.k),x.n]),yok)}
+ ${tk('dev','mobile')+tk('dev','desktop')?`<h4 class="izH">${tr?'Cihaz ve dil':'Device and language'}</h4><div class="izO"><div>${oz([[tr?'telefon':'phone',tk('dev','mobile')],[tr?'bilgisayar':'computer',tk('dev','desktop')]])}</div><div>${oz([[tr?'Türkçe':'Turkish',tk('lang','tr')],[tr?'İngilizce':'English',tk('lang','en')]])}</div></div>`:''}
+ <h4 class="izH">${tr?'En çok açtıkları bölümler':'Sections they open most'}</h4>${bar(Object.entries(fe).sort((a,b)=>b[1]-a[1]).slice(0,5),yok)}
+ ${en?`<details class="ukH izE" data-k="mohata" ${AV.sec&&AV.sec.mohata?'open':''}><summary>${tr?'Teknik hatalar':'Technical errors'} <i>${en}</i></summary><ul>${er.map(x=>`<li><b>${esc(x.msg)}</b><span>${x.src?esc(x.src)+(x.line?':'+x.line:'')+' · ':''}${x.n} ${tr?'kez':'times'} · ${ago(x.last_at)}</span></li>`).join('')}</ul></details>`:`<p class="izOk">✓ ${tr?'Son 7 günde teknik hata yok':'No technical errors in the last 7 days'}</p>`}
+ <p class="note izN">${tr?'Senin girişlerin sayılmaz. Aynı kişi telefonundan ve bilgisayarından girerse 2 kişi görünür.':'Your own visits are not counted. The same person on a phone and a computer shows as 2.'}</p>`}
 function ownerPanel(){const p=AP[L],a=AU[L],dl=d=>d?new Date(d).toLocaleDateString(L==='tr'?'tr-TR':'en-GB'):'—',tab=AV.pt||'ov',st=AV.stats;
  const tabs=[['ov',p.tOv],['us',p.tUs],['nt',p.tNt],['lg',p.tLg],['mo',p.tMo]].map(([k,l])=>`<button type="button" role="tab" data-ac="pt:${k}" aria-selected="${tab===k}"${k==='nt'&&(AV.notes||[]).some(n=>!n.read_at)?' class="yeni"':''}>${l}</button>`).join('');
  let b='';
@@ -3470,13 +3489,7 @@ function ownerPanel(){const p=AP[L],a=AU[L],dl=d=>d?new Date(d).toLocaleDateStri
   b=`<form data-sub="usq" class="acFind" novalidate><input id="ac_pq" name="pq" type="search" placeholder="${esc(p.search)}" aria-label="${esc(p.search)}" value="${esc(AV.pq||'')}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="submit" data-ac="usq" class="prim">${a.find}</button></form>
   <div class="acChips" role="group">${fl.map(([k,l])=>`<button type="button" data-ac="pf:${k}" aria-pressed="${(AV.pf||'all')===k}">${l}</button>`).join('')}</div>
   ${ls?`<p class="note">${p.total(ls.total)}</p><ul class="acUL">${ls.rows.map(r=>{const t=tierOf(r),open=AV.open===r.email;return `<li class="${open?'open':''}${r.banned?' ban':''}"><button type="button" class="acUR" data-ac="ur:${esc(r.email)}" aria-expanded="${open}">${avatar(r.name||r.email,t,38)}<span class="acUW"><b>${esc(r.name?tcase(r.name):r.email)}</b><span>${esc(r.name?r.email:'')}</span></span><span class="acUB" data-t="${r.banned?'ban':r.trial_at?'try':t}">${esc(r.banned?p.banned:r.trial_at?p.trB:p.badge[t])}</span></button>${open?userDetail(r):''}</li>`}).join('')}</ul>${ls.rows.length<ls.total?`<div class="row2"><button type="button" data-ac="more">${p.more}</button></div>`:''}${ls.rows.length?'':`<p class="note">${p.none}</p>`}`:`<p class="note">…</p>`}`}
- else if(tab==='mo'){const m=AV.mon,dn=(l,g)=>((l||[]).find(x=>x.day===g)||{}).n,sn=k=>p.moS[k]||k[0].toUpperCase()+k.slice(1),kk={view:p.moViews,dev:p.moDev,lang:p.moLang,feat:p.moFeat};
-  b=m?`<div class="acTiles two"><div><b>${dn(m.uniq,m.today)||0}</b><span>${p.moToU}</span></div><div><b>${dn(m.views,m.today)||0}</b><span>${p.moToV}</span></div><div><b>${(m.views||[]).reduce((s,x)=>s+x.n,0)}</b><span>${p.moViews}</span></div><div><b>${m.errors_total||0}</b><span>${p.moErr}</span></div></div>
-  <p class="note">${p.moNote}</p>
-  <h4 class="acH4">${p.moSrcH}</h4>${(m.src||[]).length?`<ul class="acLog">${m.src.map(x=>`<li><b>${esc(sn(x.k))}</b><em>${x.n}</em></li>`).join('')}</ul>`:`<p class="note">${p.moNoUse}</p>`}
-  ${(m.views||[]).length?`<h4 class="acH4">${p.moDays}</h4><ul class="acLog">${[...m.views].reverse().map(x=>`<li><b>${new Date(x.day+'T12:00:00Z').toLocaleDateString(L==='tr'?'tr-TR':'en-GB',{day:'numeric',month:'long',weekday:'short'})}</b><em>${dn(m.uniq,x.day)!=null?dn(m.uniq,x.day)+' '+p.moP+' · ':''}${x.n} ${p.moV}</em></li>`).join('')}</ul>`:''}
-  <h4 class="acH4">${p.moTop}</h4>${(m.top||[]).length?`<ul class="acLog">${m.top.map(x=>`<li><b>${esc(kk[x.kind]||x.kind)}</b> ${esc(x.k)}<em>${x.n}</em></li>`).join('')}</ul>`:`<p class="note">${p.moNoUse}</p>`}
-  <h4 class="acH4">${p.moErrH}</h4>${(m.errors||[]).length?`<ul class="acLog acErr">${m.errors.map(x=>`<li><b>${esc(x.msg)}</b><span>${esc(x.src||'')}${x.line?':'+x.line:''} · ${x.n}×</span><em>${ago(x.last_at)}</em></li>`).join('')}</ul>`:`<p class="note">${p.moNone}</p>`}`:`<p class="note">…</p>`}
+ else if(tab==='mo')b=izleHTML();
  else{const lg=AV.audit;b=lg?(lg.length?`<ul class="acLog">${lg.map(x=>`<li><b>${esc(x.actor||'?')}</b> ${esc((p.act[x.action]||x.action))} <b>${esc(x.target||p.rmWho)}</b>${x.detail&&x.detail.days?` · ${x.detail.days} ${p.d}`:''}<em>${ago(x.at)}</em></li>`).join('')}</ul>`:`<p class="note">${p.lgEmpty}</p>`):`<p class="note">…</p>`}
  return `<details class="acSec acOwn" data-k="adm" ${AV.sec&&AV.sec.adm===false?'':'open'}><summary>${p.panel}</summary><div class="acTabs" role="tablist">${tabs}</div>${b}</details>`}
 function userDetail(r){const p=AP[L],a=AU[L],f=AV.det&&AV.det.email===r.email?AV.det:null,dl=d=>d?new Date(d).toLocaleString(L==='tr'?'tr-TR':'en-GB',{dateStyle:'medium',timeStyle:'short'}):'—',t=tierOf(r),me=r.role==='owner';
