@@ -986,7 +986,7 @@ function infoPerson(p){selected=null;person=p.x==null?null:p;shownPerson=p;
  openCard('person',async()=>{const my=++pRun,d=p.detail,l=L,[f,all,ke]=await Promise.all([facts(p.n.en),bios(l),kisiEk()]),art=await articleFast(p.n.en),bio=art?'':all[p.n.en],line=art||bio||p.cur||d?'':await shortLine(l,p.n.en);if(my!==pRun||cardKey!=='person'||shownPerson!==p||l!==L)return;
   const link=!p.cur&&L==='en'?srcA('https://en.wikipedia.org/wiki/'+encodeURIComponent(p.link),T[L].src):wiki(p.n[L]);
   fill(p.n[L],`${T[L].cats[p.cat]} · ${life(p)}`,pHeadHTML(p,ke)+personStatus(p)+portCredit(p)+`<p class="note src">${ZT[L].srcPerson}</p>`+(bio?`<p class="bio">${esc(bio)}</p><p class="note src">${bioNote[L]}</p>`:'')+(d&&!OWN_ART[p.n.en]?`<ul>${d[L].map(x=>`<li>${x}</li>`).join('')}</ul><p class="note src">${T[L].checked}: ${d.src.map(([t,u])=>srcA(u,t)).join(' · ')}</p>`
-   :`${p.cur&&!bio&&!art?`<p>${esc(p.t[L])}</p>`:''}${line?`<p class="bio">${esc(line)}</p>`:''}${!art&&!bio&&!line&&!p.cur&&!d&&!f.d&&!f.w&&!pdesc(p)&&aLoading(p.n.en)?`<p class="note">${L==='tr'?'Bilgi yükleniyor…':'Loading…'}</p>`:''}${art||bio||line||p.cur||f.d||f.w||pdesc(p)?'':brief(p.n.en,`person, ${life(p)}, field: ${T.en.cats[p.cat]}`)}${factsHTML(art||bio||line||L==='tr'&&(p.cur||pdesc(p))?{...f,d:'',w:''}:f,year)}${!art&&!p.cur&&pdesc(p)&&!(line&&/Doğum yeri|Born in/.test(line))?`<p class="note">${esc(pdesc(p))}</p>`:''}${artFold(art,!bio&&!d||!!art)}${contempHTML(p)}<p class="src">${link}</p>`),{ini:initials(p.n[L]),c:CAT_C[p.cat]||CAT_C.O,p});
+   :`${p.cur&&!bio&&!art?`<p>${esc(p.t[L])}</p>`:''}${line?`<p class="bio">${esc(line)}</p>`:''}${!art&&!bio&&!line&&!p.cur&&!d&&!f.d&&!f.w&&!pdesc(p)&&aLoading(p.n.en)?`<p class="note">${L==='tr'?'Bilgi yükleniyor…':'Loading…'}</p>`:''}${art||bio||line||p.cur||f.d||f.w||pdesc(p)?'':brief(p.n.en,`person, ${life(p)}, field: ${T.en.cats[p.cat]}`)}${factsHTML(art||bio||line||L==='tr'&&(p.cur||pdesc(p))?{...f,d:'',w:''}:f,year)}${!art&&!p.cur&&pdesc(p)&&!(line&&/Doğum yeri|Born in/.test(line))?`<p class="note">${esc(pdesc(p))}</p>`:''}${artFold(art,!bio&&!d||!!art)}${contempHTML(p,ke)}<p class="src">${link}</p>`),{ini:initials(p.n[L]),c:CAT_C[p.cat]||CAT_C.O,p});
   const w=whereP(p);setGo(w&&(()=>showSpot(w[0],w[1],8,person===p?'':p.n[L])),w&&w[2])})}
 var SIMG=null;const simgP=()=>SIMG?Promise.resolve(SIMG):getJSON('sites_img.json').then(j=>SIMG=j).catch(()=>SIMG={});
 const siteFig=t=>{const m=SIMG&&SIMG[t.n.en];if(!m)return'';const au=(m.a||'').replace(/[<>]/g,'').slice(0,60);return `<figure class="siteFig"><img src="s/${m.i}.webp" alt="${esc(t.n[L])}" loading="lazy" decoding="async"></figure><p class="note src">${L==='tr'?'Görsel':'Image'}: <a href="${esc(m.p)}" target="_blank" rel="noopener">Wikimedia Commons</a> · ${esc(m.l||'')}${au?` · ${esc(au)}`:''}</p>`};
@@ -1235,6 +1235,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.06','2027-01-02',['“Aynı dönemde yaşayanlar” portreli oldu ve karttaki kişiyle aynı alandan kişileri gösteriyor','Mozart, Beethoven, Goya, Tolstoy gibi 110’dan fazla ünlünün eksik portresi tamamlandı'],['“Lived at the same time” now has portraits and shows people from the same field','Missing portraits added for more than 110 well-known people, such as Mozart, Beethoven, Goya and Tolstoy']],
  ['1.05','2027-01-02',['“Devamını oku” düğmeleri küçültüldü, kaynak bilgisi (i) simgesinin altına alındı'],['Smaller “Read more” buttons; the source now sits under the (i) icon']],
  ['1.04','2027-01-02',['Önemli kişi ve devlet kartlarına “Devamını oku” eklendi: bölümlere ayrılmış uzun anlatım'],['“Read more” on key people and states: a long text split into chapters']],
  ['1.03','2027-01-02',['Hesap ekranı sadeleştirildi'],['Simpler Account screen']],
@@ -1248,7 +1249,7 @@ const AB_STATS=[
  ['people',()=>PEOPLE.length,'Kişi','People'],
  ['states',()=>Object.keys(COL).length,'Devlet ve siyasi yapı','States and polities'],
  ['flags',()=>Object.keys(FLAGS).length,'Bayraklı devlet','States with flags'],
- ['faces',()=>Object.keys(PORT).length,'Portre','Portraits'],
+ ['faces',()=>PEOPLE.filter(p=>PORT[p.n.en]).length,'Portre','Portraits'],
  ['sites',()=>SITE.length,'Yapı ve anıt','Monuments and sites'],
  ['events',()=>EVS.length,'Öne çıkan olay','Featured events'],
  ['routes',()=>ROUTES.length,'Rota hikâyesi','Route stories'],
@@ -1293,7 +1294,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.05',FB_MAX=1500;
+const APP_VER='v1.06',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -2891,10 +2892,25 @@ ekQuiz=async function(h){h=typeof h==='number'?h:5;const Y=year;ekPanel(ekT('Dö
 {const cd=$('card');if(cd&&window.MutationObserver)new MutationObserver(()=>{if(cd.hidden&&egSp.on&&egSp.src==='card')egSpeakStop()}).observe(cd,{attributes:true,attributeFilter:['hidden']});
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&egSp.on)egSpeakStop()});addEventListener('pagehide',()=>{if(egSp.on)egSpeakStop()})}
 /* ===== v1.5 ekleri: çağdaşlar, doğum günü kartı, sınır değişim videosu ===== */
-function contempHTML(p){try{const b=p.b,d=p.d;if(typeof b!=='number'||typeof d!=='number'||p.nb)return'';
- const t=ekT;const l=PEOPLE.filter(q=>q!==p&&!q.nb&&typeof q.b==='number'&&typeof q.d==='number'&&Math.min(d,q.d)-Math.max(b,q.b)>=15).sort((a,c)=>c.score-a.score).slice(0,6);
- if(!l.length)return'';
- return `<h3>${t('Aynı dönemde yaşayanlar','Lived at the same time')}</h3><div class="chips">${l.map(q=>`<button data-p="${q.i}">${esc(q.n[L])}</button>`).join('')}</div>`}catch(e){return''}}
+// Seçim: aynı alan (siyaset, sanat, bilim…) ve benzer meslek önce gelir; sonra ün, portre, ortak yaşanan süre ve yakınlık. Gösterim doğum sırasıyla.
+const CT_GR=[/monarch|sovereign|\bking|queen|sultan|emperor|empress|ruler|caliph|\bkhan|pharaoh|shah|tsar|regent/i,/politic|diplomat|statesperson|minister|president|head of|lawyer/i,/military|officer|general\b|soldier|admiral|command/i,/composer|musician|singer|pianist|conductor|violin|songwriter|guitar|rapper/i,/painter|sculptor|architect|illustrator|photograph|printmaker|drafter|visual artist/i,/writer|poet|novelist|playwright|journalist|essayist/i,/actor|actress|film|screenwriter|televis|comedian|director/i,/physicist|chemist|mathematic|astronom|biolog|engineer|inventor|scientist|physician|geolog|botan/i,/philosoph|theolog|historian|psycholog|economist|sociolog/i,/theolog|priest|imam|religious|mystic|monk|rabbi|missionary/i,/explorer|navigator|traveler|geograph/i,/entrepreneur|business|merchant/i];
+const ctGr=(ke,p)=>{const o=ke&&ke[p.n.en]&&ke[p.n.en][5]||'',r=new Set();CT_GR.forEach((x,i)=>{if(x.test(o))r.add(i)});return r};
+const ctMe=(ke,p)=>(ke&&ke[p.n.en]&&ke[p.n.en][5]||'').split(';').map(x=>x.trim().toLowerCase()).filter(Boolean);
+let CT_N=null;const ctSay=ke=>{if(CT_N)return CT_N;CT_N={};for(const k in ke)for(const m of (ke[k][5]||'').split(';')){const x=m.trim().toLowerCase();if(x)CT_N[x]=(CT_N[x]||0)+1}return CT_N};
+function contempPick(p,ke,n=6){const b=p.b,d=p.d;if(typeof b!=='number'||typeof d!=='number'||p.nb)return [];
+ const A=PEOPLE.filter(q=>q!==p&&!q.nb&&typeof q.b==='number'&&typeof q.d==='number'&&Math.min(d,q.d)-Math.max(b,q.b)>=15);if(!A.length)return [];
+ const g=ctGr(ke,p),me=new Set(ctMe(ke,p)),S=ke?ctSay(ke):{},mx=Math.max(...A.map(q=>q.score||0))||1;
+ return A.map(q=>{const h=ctGr(ke,q);let s=q.cat===p.cat?4:0,o=0;for(const x of g)if(h.has(x))o++;if(o)s+=3*o/Math.sqrt(g.size*h.size);
+   let e=0;for(const m of ctMe(ke,q))if(me.has(m))e+=Math.min(1,40/Math.sqrt(S[m]||1)/2);s+=Math.min(1.5,e);
+   s+=3.2*Math.sqrt((q.score||0)/mx)+(PORT[q.n.en]?1.2:0)+Math.min(1,(Math.min(d,q.d)-Math.max(b,q.b))/Math.max(20,d-b));
+   if(p.x!=null&&q.x!=null){const u=Math.hypot((p.x-q.x)*Math.cos(p.y*Math.PI/180),p.y-q.y);s+=Math.max(0,1-u/45)}return [s,q]}).sort((x,y)=>y[0]-x[0]).slice(0,n).map(x=>x[1]).sort((x,y)=>x.b-y.b||x.d-y.d)}
+function contempHTML(p,ke){try{const l=contempPick(p,ke);if(!l.length)return'';const f=y=>y<0?(L==='tr'?'MÖ '+-y:-y+' BC'):y,yl=q=>q.b<0&&q.d<0?(L==='tr'?`MÖ ${-q.b}–${-q.d}`:`${-q.b}–${-q.d} BC`):`${f(q.b)}–${f(q.d)}`;
+ setTimeout(ctYuz,0);
+ return `<h3>${ekT('Aynı dönemde yaşayanlar','Lived at the same time')}</h3><div class="ctG">${l.map(q=>`<button type="button" data-p="${q.i}"><span class="ctY" style="--c:${CAT_C[q.cat]||CAT_C.O}" data-ct="${q.i}">${esc(initials(q.n[L]))}</span><b>${esc(q.n[L])}</b><small>${yl(q)}</small></button>`).join('')}</div>`}catch(e){return''}}
+// portreler sayfa resmi yüklendikçe çizilir; portresi olmayanda baş harfler kalır
+function ctYuz(n=0){let kal=0;for(const s of document.querySelectorAll('.ctY[data-ct]')){const q=PEOPLE[+s.dataset.ct];if(!q||!PORT[q.n.en]){s.removeAttribute('data-ct');continue}const d=portImg(q);if(!d){kal++;continue}
+  const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.translate(64,64);drawFace(g,d,64);s.textContent='';s.append(c);s.removeAttribute('data-ct')}
+ if(kal&&n<25)setTimeout(()=>ctYuz(n+1),300)}
 
 /* ---------- doğum günün ve doğum yılın ---------- */
 const BD_MON={tr:['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'],en:['January','February','March','April','May','June','July','August','September','October','November','December']};
