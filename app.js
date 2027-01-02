@@ -1191,6 +1191,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.03','2027-01-02',['Hesap ekranı sadeleştirildi'],['Simpler Account screen']],
  ['1.02','2027-01-02',['Küçük iyileştirmeler ve tasarım düzeltmeleri'],['Small improvements and design fixes']],
  ['1.01','2027-01-02',
   ['Yıla göre gezilen canlı dünya haritası: sınırlar, 1.700’den fazla devlet ve ülke, yaklaşık 18 bin kişi, olaylar, yapılar ve hükümdar listeleri','Atlas araçları: devlet karşılaştırma, hareketli rotalar, günün olayı, tarih sınavı, günün sorusu, 91 rozet, tarih anekdotları ve doğum günü kartı','Okul modu: Türk, Avrupa, Çin, İslam dünyası, Orta Asya, Amerika, Kuzey ve Afrika tarihinde adım adım turlar','Sesli anlatım, kendi atlasın, favoriler, paylaşım kartları ve günlük “bugün tarihte” bildirimi','Yenilenen Hesap ekranı, cihazlar arası eşitleme, açık ve karanlık mod, Türkçe ve İngilizce, çevrimdışı kullanım'],
@@ -1246,7 +1247,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.02',FB_MAX=1500;
+const APP_VER='v1.03',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -3461,8 +3462,7 @@ const avatar=(name,tier,size,own)=>{const f=own?frCur():null;return `<span class
 function framePicker(){return frPickerHTML()}
 
 const ago=d=>{if(!d)return AP[L].never;const m=Math.max(0,(Date.now()-Date.parse(d))/6e4);if(m<2)return L==='tr'?'şimdi':'now';if(m<60)return Math.round(m)+(L==='tr'?' dk önce':' min ago');if(m<1440)return Math.round(m/60)+(L==='tr'?' sa önce':' h ago');if(m<43200)return Math.round(m/1440)+(L==='tr'?' gün önce':' d ago');return new Date(d).toLocaleDateString(L==='tr'?'tr-TR':'en-GB')};
-// ---- İzleme sekmesi: tek cümlelik özet, 7 günlük çubuklar, kaynaklar, cihaz/dil ve açılan bölümler
-const MO_ADI={acct:['Hesap','Account'],ek:['Atlas araçları','Atlas tools'],find:['Arama','Search'],about:['Hakkında','About'],rec:['Tarih Anekdotları','Anecdotes'],ek_anek:['Tarih Anekdotları','Anecdotes'],school:['Okul modu','School mode'],ek_otd:['Günün olayı','Event of the day'],ek_qz:['Tarih sınavı','History quiz'],ek_rt:['Hareketli rotalar','Animated routes'],ek_cmp:['Karşılaştır','Compare'],ek_bd:['Rozetler','Badges'],ek_fav:['Atlasım','My atlas'],ek_okul:['Okul modu','School mode'],ek_bday:['Doğum günün','Your birthday'],ek_q:['Günün sorusu','Question of the day'],ek_daily:['Günün sorusu','Question of the day'],signup:['Hesap açma','Sign-up']};
+// ---- İzleme sekmesi: tek cümlelik özet, 7 günlük çubuklar, kaynaklar, cihaz/dil (açılan bölümler yalnızca sunucuda sayılır)
 const MO_GURULTU=/^Script error|Failed to start the audio device/i;
 function izleHTML(){const tr=L==='tr',m=AV.mon,p=AP[L];if(!m)return `<p class="note">…</p>`;
  const al=(l,g)=>((l||[]).find(x=>x.day===g)||{}).n||0,bug=m.today||new Date().toISOString().slice(0,10),gunler=[...Array(7)].map((_,i)=>{const d=new Date(bug+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-6+i);return d.toISOString().slice(0,10)});
@@ -3470,13 +3470,11 @@ function izleHTML(){const tr=L==='tr',m=AV.mon,p=AP[L];if(!m)return `<p class="n
  const gad=g=>g===bug?(tr?'Bugün':'Today'):new Date(g+'T12:00:00Z').toLocaleDateString(tr?'tr-TR':'en-GB',{weekday:'short'});
  const sn=k=>p.moS[k]||k[0].toUpperCase()+k.slice(1),bar=(l,bos)=>{const t=l.reduce((a,x)=>a+x[1],0),b=Math.max(1,...l.map(x=>x[1]));return t?`<ul class="izB">${l.map(([a,n])=>`<li><span>${esc(a)}</span><b>${n}</b><i style="--w:${Math.round(n/b*100)}%"></i></li>`).join('')}</ul>`:`<p class="note">${bos}</p>`};
  const tk=(kind,k)=>((m.top||[]).find(x=>x.kind===kind&&x.k===k)||{}).n||0,oz=l=>{const t=l.reduce((a,x)=>a+x[1],0)||1;return l.map(([a,n])=>`<span><b>%${Math.round(n/t*100)}</b> ${a}</span>`).join('')};
- const fe={};for(const x of m.top||[])if(x.kind==='feat'&&MO_ADI[x.k]){const a=MO_ADI[x.k][tr?0:1];fe[a]=(fe[a]||0)+x.n}
  const er=(m.errors||[]).filter(x=>!MO_GURULTU.test(x.msg)),en=er.reduce((a,x)=>a+x.n,0),yok=tr?'Henüz veri yok.':'No data yet.';
  return `<div class="izU"><b>${kisi}</b><div><strong>${tr?'kişi bugün siteye geldi':kisi===1?'person visited today':'people visited today'}</strong><span>${kisi?(tr?`Siteyi toplam ${ac} kez açtılar. `:`They opened it ${ac} times in total. `):''}${(m.uniq||[]).some(x=>x.day<bug)?(tr?`Dün ${dun} kişiydi.`:`Yesterday: ${dun}.`):''}</span></div></div>
  <h4 class="izH">${tr?'Son 7 günde gelen kişi':'People in the last 7 days'}</h4><div class="izG" role="img" aria-label="${gunler.map(g=>gad(g)+': '+al(m.uniq,g)).join(', ')}">${gunler.map(g=>{const n=al(m.uniq,g);return `<div${g===bug?' class="bu"':''}><b>${n||''}</b><i style="height:${n?Math.max(6,Math.round(n/mx*58)):2}px"></i><span>${gad(g)}</span></div>`}).join('')}</div>
  <h4 class="izH">${tr?'Nereden geldiler':'Where they came from'}</h4>${bar((m.src||[]).map(x=>[sn(x.k),x.n]),yok)}
  ${tk('dev','mobile')+tk('dev','desktop')?`<h4 class="izH">${tr?'Cihaz ve dil':'Device and language'}</h4><div class="izO"><div>${oz([[tr?'telefon':'phone',tk('dev','mobile')],[tr?'bilgisayar':'computer',tk('dev','desktop')]])}</div><div>${oz([[tr?'Türkçe':'Turkish',tk('lang','tr')],[tr?'İngilizce':'English',tk('lang','en')]])}</div></div>`:''}
- <h4 class="izH">${tr?'En çok açtıkları bölümler':'Sections they open most'}</h4>${bar(Object.entries(fe).sort((a,b)=>b[1]-a[1]).slice(0,5),yok)}
  ${en?`<details class="ukH izE" data-k="mohata" ${AV.sec&&AV.sec.mohata?'open':''}><summary>${tr?'Teknik hatalar':'Technical errors'} <i>${en}</i></summary><ul>${er.map(x=>`<li><b>${esc(x.msg)}</b><span>${x.src?esc(x.src)+(x.line?':'+x.line:'')+' · ':''}${x.n} ${tr?'kez':'times'} · ${ago(x.last_at)}</span></li>`).join('')}</ul></details>`:`<p class="izOk">✓ ${tr?'Son 7 günde teknik hata yok':'No technical errors in the last 7 days'}</p>`}
  <p class="note izN">${tr?'Senin girişlerin sayılmaz. Aynı kişi telefonundan ve bilgisayarından girerse 2 kişi görünür.':'Your own visits are not counted. The same person on a phone and a computer shows as 2.'}</p>`}
 function ownerPanel(){const p=AP[L],a=AU[L],dl=d=>d?new Date(d).toLocaleDateString(L==='tr'?'tr-TR':'en-GB'):'—',tab=AV.pt||'ov',st=AV.stats;
