@@ -1191,6 +1191,7 @@ const HOWTO={
 /* Her sürümde yeniden hesapla: python3 qcount.py (çıktıdaki ilk sayı) */
 const QS_COUNT=62200;
 const CHANGELOG=[
+ ['1.59','2027-01-02',['Yönetim paneli Hesap ekranında en üste alındı ve rakamlar kendiliğinden yenileniyor','Erişim bilgisi üst karta taşındı'],['The admin panel moved to the top of the Account screen and its numbers update by themselves','Access details moved to the top card']],
  ['1.58','2027-01-02',['Hesap ekranındaki kutular küçültüldü; aynı ekrana daha çok şey sığıyor'],['Boxes on the Account screen are more compact, so more fits on one screen']],
  ['1.57','2027-01-02',['Yönetim paneli: bildirimler kendi sekmesine taşındı, tüm aç-kapa düğmeleri Kişisel seçenekler’de bir araya geldi'],['Admin panel: notifications have their own tab; all switches are now together under Personal options']],
  ['1.56','2027-01-02',['Yönetim paneli: sahibin cihazları yalnızca giriş yapılınca sayım dışı kalıyor; kullanılmayan kod temizlendi'],['Admin panel: the owner’s devices are left out of the count by signing in only; unused code removed']],
@@ -1303,7 +1304,7 @@ function aboutCard(){selected=null;person=null;openCard('about',()=>{const t=T[L
 
 // ---- geri bildirim kutusu: hata bildirimi, olay ve kişi önerisi
 // Alıcı adresi iletisim.json dosyasındadır (derleme betikleri okumaz). İleti kullanıcının e-posta uygulamasında hazır açılır; gönderen kullanıcıdır.
-const APP_VER='v1.58',FB_MAX=1500;
+const APP_VER='v1.59',FB_MAX=1500;
 let fbTo=null;
 const fbAddr=()=>fbTo??=getJSON('iletisim.json').then(j=>{const a=String(j?.eposta||'').trim();return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(a)?a:''}).catch(()=>{fbTo=null;return''});
 const FB={
@@ -3566,7 +3567,19 @@ function apRow(){const tr=L==='tr',v=AV.push;if(Auth.tier()!=='owner'||(v!==true
  return `<div class="persRow"><span>${t}</span><button type="button" class="egsw${v?' on':''}" role="switch" aria-checked="${!!v}" data-ac="ap:${v?'off':'on'}" aria-label="${t}"></button></div>`}
 function admOpen(k=0){if(Auth.tier()!=='owner'){if(Auth.user&&k<16)setTimeout(()=>admOpen(k+1),600);return}AV.pt='ov';AV.trials=null;AV.stats=null;acctCard();loadNotes();setTimeout(()=>{const e=document.querySelector('.acOwn');if(e)e.scrollIntoView({block:'start'})},500)}
 async function loadNotes(){if(Auth.tier()==='owner'&&AV.push==null)await apCheck();try{const n=await Auth.admin.notes();if(Auth.tier()==='owner')try{AV.trials=(await Auth.admin.list('','trial',0,50)).rows||[]}catch(e){}const had=(AV.notes||[]).filter(x=>!x.read_at).length;AV.notes=Array.isArray(n)?n:[];const now=AV.notes.filter(x=>!x.read_at).length;acctBtn();if(cardKey==='acct'&&!$('card').hidden)acctDraw()}catch(e){}}
-setInterval(()=>{try{const t=Auth.tier();if(t==='owner'||t==='admin')loadNotes()}catch(e){}},60000);
+setInterval(()=>{try{const t=Auth.tier();if(!admLiveOn()&&(t==='owner'||t==='admin'))loadNotes()}catch(e){}},60000);
+// Canlı panel: Hesap kartı açıkken rakamlar 15 sn'de bir kendiliğinden yenilenir; değişen bir şey yoksa ekran çizilmez
+const ADL={busy:false,at:0},admLiveOn=()=>!document.hidden&&cardKey==='acct'&&!$('card').hidden&&Auth.tier()==='owner'&&Auth.mode!=='off';
+async function admLive(){const mesgul=()=>$('cardBody').getAttribute('aria-busy')==='true';if(ADL.busy||!admLiveOn()||mesgul())return;ADL.busy=true;ADL.at=Date.now();
+ try{const pt=AV.pt||'ov',sig=()=>JSON.stringify([AV.stats,AV.notes,AV.trials,AV.mon,AV.list]),was=sig(),N={},al=(k,p)=>p.then(r=>{N[k]=r}).catch(()=>{}),q=(AV.pq||'')+'|'+(AV.pf||''),op=AV.open;
+  await Promise.all([al('notes',Auth.admin.notes()),al('tr',Auth.admin.list('','trial',0,50)),al('stats',Auth.admin.stats()),
+   pt==='mo'?al('mon',Auth.admin.monitor()):0,pt==='us'&&!op&&AV.list?al('list',Auth.admin.list(AV.pq,AV.pf,0,Math.min(100,Math.max(20,(AV.list.rows||[]).length)))):0]);
+  const f=document.activeElement,yaz=f&&/^(INPUT|TEXTAREA)$/.test(f.tagName)&&$('cardBody').contains(f)||[...$('cardBody').querySelectorAll('input[type=password]')].some(x=>x.value);
+  if(admLiveOn()&&!mesgul()&&!yaz&&sig()===was&&(AV.pt||'ov')===pt&&AV.open===op&&q===(AV.pq||'')+'|'+(AV.pf||'')){
+   if(Array.isArray(N.notes))AV.notes=N.notes;if(N.tr)AV.trials=N.tr.rows||[];if(N.stats)AV.stats=N.stats;if(N.mon)AV.mon=N.mon;if(N.list)AV.list=N.list;
+   if(sig()!==was){acctBtn();acctDraw()}}}catch(e){}finally{ADL.busy=false}}
+setInterval(admLive,15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-ADL.at>3000)setTimeout(admLive,400)});
 // deneme isteği bekleyen kullanıcı atlasa dönünce erişimi yeniden sorulur
 document.addEventListener('visibilitychange',()=>{try{if(!document.hidden&&Auth.user&&(Auth.access&&Auth.access.trial==='wait'||Date.now()-Auth.lastLoad>6e5&&cardKey!=='acct'))Auth.refresh()}catch(e){}});
 function pwSave(e,p,fresh){try{if(!e||!p)return;let f=document.getElementById('pwSink');if(f)f.remove();let fr=document.getElementById('pwFrame');if(!fr){fr=document.createElement('iframe');fr.id='pwFrame';fr.name='pwFrame';fr.setAttribute('aria-hidden','true');fr.tabIndex=-1;fr.style.cssText='position:fixed;left:-9999px;width:1px;height:1px;border:0';document.body.appendChild(fr)}
@@ -3610,10 +3623,7 @@ function acctDraw(){
    const nm=(u.user_metadata&&u.user_metadata.name)||'',ini=((nm||u.email||'?').trim()[0]||'?').toUpperCase(),dl=d=>new Date(d).toLocaleDateString(L==='tr'?'tr-TR':'en-GB');
    AV.sec=AV.sec||{};
    const joined=u.created_at?dl(u.created_at):'',ends=t==='pro'&&Auth.access&&Auth.access.until?dl(Auth.access.until):'';
-   h+=`<div class="acHead" data-t="${t}">${avatar(nm||u.email||'?',t,64,true)}<div class="acWho"><b>${esc(nm?tcase(nm):(u.email||''))}</b>${nm?`<span>${esc(u.email||'')}</span>`:''}${joined?`<small class="acJn">${L==='tr'?joined+' tarihinden beri üye':'Member since '+joined}</small>`:''}<em class="acT" data-t="${t}">${t==='free'?'':ico('crown')}${a.plan[t]}</em></div></div>${msgs}`;
-   h+=`<dl class="acRows"><div><dt>${a.rAccess}</dt><dd>${a.what[t]}${Auth.loading()?` <span class="note">${a.loading}</span>`:''}</dd></div>${t==='pro'?`<div><dt>${a.rEnds}</dt><dd>${ends||a.forever}</dd></div>`:''}</dl>`;
-   if(t==='free'&&!Auth.loading())h+=`<div class="chips proAct"><button type="button" data-gate="buy" class="proBuy">${L==='tr'?'PRO satın al':'Get PRO'}</button></div>`;
-   h+=framePicker();frSync();
+   h+=`<div class="acHead" data-t="${t}">${avatar(nm||u.email||'?',t,64,true)}<div class="acWho"><b>${esc(nm?tcase(nm):(u.email||''))}</b>${nm?`<span>${esc(u.email||'')}</span>`:''}<small class="acJn">${[joined&&(L==='tr'?'Üyelik: ':'Joined: ')+joined,t==='pro'?a.rEnds+': '+(ends||a.forever):t==='owner'?(L==='tr'?'Tüm yetkiler açık':'Full access'):t==='admin'?(L==='tr'?'Yönetici yetkisi açık':'Admin access'):'',Auth.loading()&&a.loading].filter(Boolean).map(x=>`<i>${x}</i>`).join(' · ')}</small><em class="acT" data-t="${t}">${t==='free'?'':ico('crown')}${a.plan[t]}</em></div></div>${msgs}`;
    if(t==='owner')h+=ownerPanel();
    else if(t==='admin'){
     const st=AV.stats;
@@ -3625,9 +3635,12 @@ function acctDraw(){
       <input id="ac_days" name="days" type="number" min="1" max="3650" inputmode="numeric" value="${esc(AV.days)}">
       <div class="row2">${btn('grant',a.grant,'prim')}${btn('revoke',a.revoke)}${t==='owner'&&f.role!=='owner'?(f.role==='admin'?btn('rmAdmin',a.rmAdmin):btn('mkAdmin',a.mkAdmin)):''}</div></div>`}
     h+=`</details>`}
+   h+='<!--pb-->';
+   if(t==='free'&&!Auth.loading())h+=`<div class="chips proAct"><button type="button" data-gate="buy" class="proBuy">${L==='tr'?'PRO satın al':'Get PRO'}</button></div>`;
+   h+=framePicker();frSync();
    h+=`<details class="acSec" data-k="pw" ${AV.sec.pw?'open':''}><summary>${a.secH}: ${a.changePw}</summary><form data-sub="pw" novalidate>${fld('acPw',a.newPw,'password','','new-password')}<div class="row2">${sub('pw',a.savePw,'')}</div></form></details>`;
    h+=`<div class="acFoot">${AV.delStep==='ask'?`<p class="note">${a.delAsk}</p>${t==='pro'?`<p class="note acErr">${a.delPro}</p>`:''}${(u.app_metadata&&u.app_metadata.provider&&u.app_metadata.provider!=='email')?'':`${pwf('delpw',L==='tr'?'Şifrenle onayla (önerilen)':'Confirm with your password (recommended)','current-password')}<div class="row2">${btn('delpw',L==='tr'?'Şifremle onayla':'Confirm with password','prim')}</div>`}<div class="row2">${btn('delmail',(u.app_metadata&&u.app_metadata.provider&&u.app_metadata.provider!=='email')?a.delSend:(L==='tr'?'Bunun yerine e-posta ile onayla':'Confirm by email instead'),(u.app_metadata&&u.app_metadata.provider&&u.app_metadata.provider!=='email')?'prim':'')}${btn('delno',a.cancel)}</div>`:AV.delStep==='sent'?`<p class="note acOk">${a.delSent(u.email||'')}</p><div class="row2">${mode==='demo'?btn('delfinal','Demo: bağlantıya tıkladım'):''}${btn('delmail',a.delResend)}${btn('delno',a.cancel)}</div>`:AV.delStep==='final'?`<p class="acErr">${a.delWarn}</p><div class="row2">${btn('delyes',a.delYes,'danger')}${btn('delno',a.cancel)}</div>`:`<div class="acFootRow"><button type="button" data-ac="out" class="acOutL">${a.out}</button><button type="button" data-ac="delask" class="acDel">${a.del}</button></div>`}</div>`}}
- if(mode!=='off'){const pb=persHTML();if(u&&h.includes('</dl>'))h=h.replace('</dl>','</dl>'+pb);else h=h+pb}
+ if(mode!=='off'){const pb=persHTML();if(u&&h.includes('<!--pb-->'))h=h.replace('<!--pb-->',()=>pb);else h=h+pb}
  fill(a.title,t==='guest'?a.guest:a.plan[t],`<div class="ac">${h}</div>`);
  const box=$('cardBody');
  box.onclick=e=>{const b=e.target.closest('[data-ac]');if(b&&b.type!=='submit')acAct(b.dataset.ac)};
